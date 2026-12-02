@@ -43,11 +43,10 @@ final class BuildForgingStats implements ShouldQueue
 
         $forgingStats = MissedBlocksCalculator::calculateFromHeightGoingBack($startHeight, $height);
 
-        /** @var \Illuminate\Support\Collection $blockNumbers */
         $blockNumbers = Block::select('number', 'timestamp')
             ->withCasts(['number' => 'int'])
             ->withScope(OrderByTimestampScope::class)
-            ->where('number', '>=', $startHeight - Network::validatorCount())
+            ->where('number', '>=', $startHeight - (Network::validatorCount() * 2))
             ->where('number', '<=', $height)
             ->get()
             ->mapWithKeys(fn ($block) => [$block->timestamp->unix() => $block]); // @phpstan-ignore property.notFound
@@ -66,6 +65,10 @@ final class BuildForgingStats implements ShouldQueue
                     $missedBlock = $blockData;
 
                     break;
+                }
+
+                if ($missedBlock === null) {
+                    continue;
                 }
 
                 $missedHeight = $missedBlock['number'] + 1;
@@ -110,7 +113,7 @@ final class BuildForgingStats implements ShouldQueue
         $height = $this->height;
 
         if ($height === 0) {
-            $lastBlock = Block::orderBy('number', 'DESC')->limit(1)->firstOrFail();
+            $lastBlock = Block::orderBy('number', 'desc')->limit(1)->firstOrFail();
             $height    = $lastBlock->number->toNumber();
         }
 
@@ -121,7 +124,7 @@ final class BuildForgingStats implements ShouldQueue
     {
         $timeRange = intval($this->numberOfDays * 24 * 60 * 60);
         if ($timeRange === 0) {
-            $lastForgingInfoTs = ForgingStats::orderBy('timestamp', 'DESC')
+            $lastForgingInfoTs = ForgingStats::orderBy('timestamp', 'desc')
                 ->limit(1)
                 ->firstOr(function (): ForgingStats {
                     // by default if forging_stats table is not initialized we just build stats for past 30 days

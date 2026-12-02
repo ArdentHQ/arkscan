@@ -70,7 +70,7 @@ export default function ExportBlocksModal({
 
     useEffect(() => {
         if (isOpen && !hasTrackedOpen.current) {
-            window.sa_event("wallet_modal_export_blocks_opened");
+            window.sa_event?.("wallet_modal_export_blocks_opened");
 
             hasTrackedOpen.current = true;
         }
@@ -117,7 +117,7 @@ export default function ExportBlocksModal({
                         </div>
 
                         {dateRange === "custom" && (
-                            <div className="-mx-6 mt-4 flex space-x-3 bg-theme-primary-50 px-6 py-4 dark:bg-theme-dark-950">
+                            <div className="bg-theme-primary-50 dark:bg-theme-dark-950 -mx-6 mt-4 flex space-x-3 px-6 py-4">
                                 <div className="flex flex-1 flex-col space-y-2">
                                     <label className="dark:text-theme-dark-200">{t("general.export.date_from")}</label>
 

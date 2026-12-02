@@ -15,7 +15,7 @@ jobs:
         runs-on: ubuntu-latest
 
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v7
               with:
                   ref: ${{ github.head_ref }}
                   token: ${{ secrets.GH_TOKEN }}
@@ -26,11 +26,11 @@ jobs:
             - name: Setup PHP
               uses: shivammathur/setup-php@v2
               with:
-                  php-version: "8.4"
+                  php-version: "8.5"
                   extensions: mbstring, dom, fileinfo, intl, gd, imagick, bcmath, soap, zip, sqlite, pcov
 
             - name: Cache Composer dependencies
-              uses: actions/cache@v4
+              uses: actions/cache@v6
               with:
                   path: ~/.composer/cache/files
                   key: dependencies-composer-${{ hashFiles('composer.json') }}
@@ -40,11 +40,9 @@ jobs:
 
             - uses: actions/setup-node@v4
               with:
-                  node-version: 22.11
+                  node-version: 24.15
 
             - uses: pnpm/action-setup@v4
-              with:
-                  version: 10
 
             - name: Install pnpm dependencies
               run: pnpm i --frozen-lockfile
@@ -54,35 +52,7 @@ jobs:
 
             - uses: stefanzweifel/git-auto-commit-action@v5
               with:
-                  commit_message: "style: resolve style guide violations"
-                  branch: ${{ github.head_ref }}
-
-    rustywind:
-        runs-on: ubuntu-latest
-
-        steps:
-            - uses: actions/checkout@v4
-              with:
-                  ref: ${{ github.head_ref }}
-                  token: ${{ secrets.GH_TOKEN }}
-
-            - uses: actions/setup-node@v4
-              with:
-                  node-version: 22.11
-
-            - uses: pnpm/action-setup@v4
-              with:
-                  version: 9 # Using pnpm 9 as v10 seems to break rustywind
-
-            - name: Format
-              run: |
-                  export PATH="$(pnpm global bin):$PATH"
-                  pnpm add -g rustywind
-                  rustywind --write resources/views
-
-            - uses: stefanzweifel/git-auto-commit-action@v5
-              with:
-                  commit_message: "style: resolve style guide violations"
+                  commit_message: "style(prettier): resolve style guide violations"
                   branch: ${{ github.head_ref }}
 
     svg:
@@ -90,28 +60,23 @@ jobs:
 
         steps:
             - name: Checkout repository
-              uses: actions/checkout@v4
+              uses: actions/checkout@v7
               with:
                   ref: ${{ github.head_ref }}
                   token: ${{ secrets.GH_TOKEN }}
 
             - uses: actions/setup-node@v4
               with:
-                  node-version: 22.11
+                  node-version: 24.15
 
             - uses: pnpm/action-setup@v4
-              with:
-                  version: 10
 
             - name: Install pnpm dependencies
               run: pnpm i --frozen-lockfile
 
             - name: Optimize SVGs
               id: svgo
-              run: |
-                  export PATH="$(pnpm global bin):$PATH"
-                  pnpm add -g svgo@latest
-                  pnpm svgo --config .svgo.js ./resources/**/*.svg
+              run: pnpm dlx svgo@latest --config .svgo.js ./resources/**/*.svg
 
             - name: Commit optimizations
               uses: stefanzweifel/git-auto-commit-action@v5
@@ -119,12 +84,12 @@ jobs:
                   commit_message: Optimize SVG(s)
 
     build:
-        needs: [prettier, rustywind, svg]
+        needs: [prettier, svg]
 
         runs-on: ubuntu-latest
 
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v7
               with:
                   ref: ${{ github.head_ref }}
                   token: ${{ secrets.GH_TOKEN }}
@@ -132,12 +97,12 @@ jobs:
             - name: Setup PHP
               uses: shivammathur/setup-php@v2
               with:
-                  php-version: "8.4"
+                  php-version: "8.5"
                   extensions: mbstring, dom, fileinfo, intl, gd, imagick, bcmath, soap, zip, sqlite, pcov
                   coverage: pcov
 
             - name: Cache dependencies
-              uses: actions/cache@v4
+              uses: actions/cache@v6
               with:
                   path: ~/.composer/cache/files
                   key: dependencies-composer-${{ hashFiles('composer.json') }}
@@ -147,11 +112,9 @@ jobs:
 
             - uses: actions/setup-node@v4
               with:
-                  node-version: 22.11
+                  node-version: 24.15
 
             - uses: pnpm/action-setup@v4
-              with:
-                  version: 10
 
             - name: Install pnpm dependencies
               run: pnpm i --frozen-lockfile

@@ -27,7 +27,6 @@ use App\Models\Block;
 use App\Models\Transaction;
 use App\Models\Wallet;
 use Illuminate\Support\Facades\Route;
-use Spatie\Honeypot\ProtectAgainstSpam;
 
 /*
 |--------------------------------------------------------------------------
@@ -70,11 +69,6 @@ Route::view('/old-statistics', 'app.statistics')->name('old-statistics');
 
 // Keep the route name as contact for use with the foundation component
 Route::get('/support', SupportController::class)->name('contact');
-Route::post('support', [SupportController::class, 'submit'])
-    ->middleware([
-        ProtectAgainstSpam::class,
-        'throttle:5,60',
-    ]);
 
 // Explorer 3.0 BC - Remove after some time!
 Route::redirect('/top-wallets', '/top-accounts');
@@ -84,9 +78,6 @@ Route::get('/transaction/{transaction}', fn (Transaction $transaction) => redire
 Route::get('/wallet/{wallet}', fn (Wallet $wallet) => redirect()->route('wallet', ['wallet' => $wallet]));
 
 Route::get('/compatible-wallets', CompatibleWalletsController::class)->name('compatible-wallets');
-Route::post('/compatible-wallets', [CompatibleWalletsController::class, 'submit'])
-    ->middleware(['throttle:3,3600'])
-    ->name('compatible-wallets.submit');
 
 Route::view('/compatible-wallets-old', 'app.compatible-wallets')->name('compatible-wallets-old');
 
