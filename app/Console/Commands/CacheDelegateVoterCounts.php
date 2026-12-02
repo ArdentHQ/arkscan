@@ -57,20 +57,17 @@ final class CacheDelegateVoterCounts extends Command
 
         $delegateCache->setAllVoterCounts($results->toArray());
 
-        $wallets = Wallet::select('balance')
+        $voted = Wallet::query()
             ->whereRaw("\"attributes\"->>'vote' is not null")
-            ->get();
+            ->toBase()
+            ->selectRaw('COUNT(*) as count, SUM(balance) as balance')
+            ->first();
 
-        if ($wallets->count() === 0) {
+        if ($voted === null || (int) $voted->count === 0) {
             return;
         }
 
-        $totalVoted = BigNumber::new(0);
-        foreach ($wallets as $wallet) {
-            $totalVoted->plus($wallet['balance']->valueOf());
-        }
-
-        $delegateCache->setTotalWalletsVoted($wallets->count());
-        $delegateCache->setTotalBalanceVoted($totalVoted->toFloat());
+        $delegateCache->setTotalWalletsVoted((int) $voted->count);
+        $delegateCache->setTotalBalanceVoted(BigNumber::new($voted->balance)->toFloat());
     }
 }

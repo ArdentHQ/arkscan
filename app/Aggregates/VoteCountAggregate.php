@@ -5,15 +5,17 @@ declare(strict_types=1);
 namespace App\Aggregates;
 
 use App\Contracts\Aggregate;
-use App\Models\Wallet;
 
 final class VoteCountAggregate implements Aggregate
 {
+    public function __construct(private ?string $votedBalance = null)
+    {
+    }
+
     public function aggregate(): string
     {
-        return (string) (Wallet::query()
-            ->where('balance', '>', 0)
-            ->whereNotNull('attributes->vote')
-            ->sum('balance') / 1e8);
+        $votedBalance = $this->votedBalance ?? (new VotedBalanceAggregate())->aggregate();
+
+        return (string) ((float) $votedBalance / 1e8);
     }
 }

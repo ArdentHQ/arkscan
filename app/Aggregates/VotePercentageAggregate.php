@@ -6,11 +6,14 @@ namespace App\Aggregates;
 
 use App\Actions\CacheNetworkSupply;
 use App\Contracts\Aggregate;
-use App\Models\Wallet;
 use Mattiasgeniar\Percentage\Percentage;
 
 final class VotePercentageAggregate implements Aggregate
 {
+    public function __construct(private ?string $votedBalance = null)
+    {
+    }
+
     public function aggregate(): string
     {
         $supply = CacheNetworkSupply::execute();
@@ -19,10 +22,7 @@ final class VotePercentageAggregate implements Aggregate
         }
 
         return (string) Percentage::calculate(
-            (float) Wallet::query()
-                ->where('balance', '>', 0)
-                ->whereNotNull('attributes->vote')
-                ->sum('balance'),
+            (float) ($this->votedBalance ?? (new VotedBalanceAggregate())->aggregate()),
             $supply
         );
     }
