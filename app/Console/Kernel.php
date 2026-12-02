@@ -8,7 +8,6 @@ use App\Console\Commands\BuildForgingStats;
 use App\Console\Commands\CacheAddressStatistics;
 use App\Console\Commands\CacheAnnualStatistics;
 use App\Console\Commands\CacheCurrenciesData;
-use App\Console\Commands\CacheDelegateAggregates;
 use App\Console\Commands\CacheDelegatePerformance;
 use App\Console\Commands\CacheDelegateProductivity;
 use App\Console\Commands\CacheDelegateResignationIds;
@@ -61,8 +60,6 @@ final class Kernel extends ConsoleKernel
         $schedule->command(CacheDelegateWallets::class)->everyTenMinutes();
 
         $schedule->command(CacheDelegateVoterCounts::class)->everyTenMinutes();
-
-        $schedule->command(CacheDelegateAggregates::class)->everyMinute();
 
         $schedule->command(CacheFees::class)->everyFiveMinutes();
 

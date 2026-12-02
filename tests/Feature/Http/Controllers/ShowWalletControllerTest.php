@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Facades\Settings;
 use App\Models\Transaction;
 use App\Models\Wallet;
-use App\Services\Cache\DelegateCache;
 use App\Services\Cache\NetworkCache;
 use App\ViewModels\ViewModelFactory;
 use Illuminate\Support\Facades\Config;
@@ -19,11 +18,6 @@ it('should render the page without any errors', function () {
 
     (new NetworkCache())->setSupply(fn () => '10000000000');
 
-    ((new DelegateCache())->setTotalAmounts([$wallet->public_key => '1000000000']));
-    ((new DelegateCache())->setTotalFees([$wallet->public_key => '1000000000']));
-    ((new DelegateCache())->setTotalRewards([$wallet->public_key => '1000000000']));
-    ((new DelegateCache())->setTotalBlocks([$wallet->public_key => '1000000000']));
-
     $this
         ->get(route('wallet', $wallet))
         ->assertOk();
@@ -36,11 +30,6 @@ it('can lookup wallets by the username', function () {
     $username = $wallet->attributes['delegate']['username'];
 
     (new NetworkCache())->setSupply(fn () => '10000000000');
-
-    ((new DelegateCache())->setTotalAmounts([$wallet->public_key => '1000000000']));
-    ((new DelegateCache())->setTotalFees([$wallet->public_key => '1000000000']));
-    ((new DelegateCache())->setTotalRewards([$wallet->public_key => '1000000000']));
-    ((new DelegateCache())->setTotalBlocks([$wallet->public_key => '1000000000']));
 
     expect($username)->not->toBeEmpty();
 
@@ -192,12 +181,11 @@ it('should not trim 0 at the end of votes or total forged', function () {
             'delegate' => [
                 'voteBalance'    => 1234037456742,
                 'producedBlocks' => 12340,
+                'forgedFees'     => 234037456741,
+                'forgedRewards'  => 1000000000001,
             ],
         ],
     ]);
-
-    (new DelegateCache())->setTotalFees([$wallet->public_key => 234037456741]);
-    (new DelegateCache())->setTotalRewards([$wallet->public_key => 1000000000001]);
 
     $this
         ->get(route('wallet', $wallet))

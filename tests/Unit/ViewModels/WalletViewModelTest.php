@@ -9,7 +9,6 @@ use App\Models\Round;
 use App\Models\Transaction;
 use App\Models\Wallet;
 use App\Services\Blockchain\NetworkFactory;
-use App\Services\Cache\DelegateCache;
 use App\Services\Cache\NetworkCache;
 use App\Services\Cache\WalletCache;
 use App\Services\Timestamp;
@@ -89,24 +88,24 @@ it('should get the votes as percentage from supply', function () {
 });
 
 it('should sum up the total forged', function () {
-    (new DelegateCache())->setTotalFees([$this->subject->publicKey() => '1000000000']);
-    (new DelegateCache())->setTotalRewards([$this->subject->publicKey() => '1000000000']);
+    $this->wallet->attributes = [
+        'delegate' => [
+            'forgedFees'    => '1000000000',
+            'forgedRewards' => '1000000000',
+        ],
+    ];
 
     expect($this->subject->totalForged())->toBeFloat();
 
     assertMatchesSnapshot($this->subject->totalForged());
 });
 
-it('should sum up the amount forged', function () {
-    (new DelegateCache())->setTotalAmounts([$this->subject->publicKey() => '1000000000']);
-
-    expect($this->subject->amountForged())->toBeInt();
-
-    assertMatchesSnapshot($this->subject->amountForged());
-});
-
 it('should sum up the fees forged', function () {
-    (new DelegateCache())->setTotalFees([$this->subject->publicKey() => '800000000']);
+    $this->wallet->attributes = [
+        'delegate' => [
+            'forgedFees' => '800000000',
+        ],
+    ];
 
     expect($this->subject->feesForged())->toBeInt();
 
@@ -114,7 +113,11 @@ it('should sum up the fees forged', function () {
 });
 
 it('should sum up the rewards forged', function () {
-    (new DelegateCache())->setTotalRewards([$this->subject->publicKey() => '200000000']);
+    $this->wallet->attributes = [
+        'delegate' => [
+            'forgedRewards' => '200000000',
+        ],
+    ];
 
     expect($this->subject->rewardsForged())->toBeInt();
 
