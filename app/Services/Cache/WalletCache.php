@@ -45,6 +45,18 @@ final class WalletCache implements Contract
         $this->put(sprintf('performance/%s', $publicKey), $value);
     }
 
+    public function getPerformanceRound(): ?int
+    {
+        $round = $this->get('performance_round');
+
+        return $round === null ? null : (int) $round;
+    }
+
+    public function setPerformanceRound(int $round): void
+    {
+        $this->put('performance_round', $round);
+    }
+
     public function getProductivity(string $publicKey): float
     {
         return (float) $this->get(sprintf('productivity/%s', $publicKey), -1);
