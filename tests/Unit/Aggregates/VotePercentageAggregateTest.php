@@ -45,9 +45,3 @@ it('should return zero if no supply', function () {
     expect($aggregate)->toBeString();
     expect($aggregate)->toBe('0');
 });
-
-it('should use the given voted balance', function () {
-    (new NetworkCache())->setSupply(fn () => '1000');
-
-    expect((new VotePercentageAggregate('250'))->aggregate())->toBe('25');
-});

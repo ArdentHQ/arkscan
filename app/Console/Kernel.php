@@ -12,7 +12,6 @@ use App\Console\Commands\CacheDelegatePerformance;
 use App\Console\Commands\CacheDelegateProductivity;
 use App\Console\Commands\CacheDelegateResignationIds;
 use App\Console\Commands\CacheDelegateStatistics;
-use App\Console\Commands\CacheDelegatesWithVoters;
 use App\Console\Commands\CacheDelegateUsernames;
 use App\Console\Commands\CacheDelegateVoterCounts;
 use App\Console\Commands\CacheDelegateWallets;
@@ -57,7 +56,7 @@ final class Kernel extends ConsoleKernel
 
         $schedule->command(CacheVolume::class)->hourly();
 
-        $schedule->command(CacheDelegateWallets::class)->everyTenMinutes();
+        $schedule->command(CacheDelegateWallets::class)->everyMinute();
 
         $schedule->command(CacheDelegateVoterCounts::class)->everyTenMinutes();
 
@@ -66,8 +65,6 @@ final class Kernel extends ConsoleKernel
         $schedule->command(CacheDelegateUsernames::class)->everyMinute();
 
         $schedule->command(CacheMultiSignatureAddresses::class)->everyMinute();
-
-        $schedule->command(CacheDelegatesWithVoters::class)->everyMinute();
 
         $schedule->command(CacheDelegateResignationIds::class)->everyMinute();
 

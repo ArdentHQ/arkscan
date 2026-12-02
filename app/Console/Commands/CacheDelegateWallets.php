@@ -36,6 +36,7 @@ final class CacheDelegateWallets extends Command
                     $publicKey = $wallet->public_key;
 
                     $cache->setDelegate($publicKey, $wallet);
+                    $cache->setVote($publicKey, $wallet);
                 }
             });
     }

@@ -44,36 +44,6 @@ final class NetworkCache implements Contract
         return (float) $this->remember('total_supply', $this->blockTimeTTL(), $callback);
     }
 
-    public function getVolume(): float
-    {
-        return (int) $this->get('volume');
-    }
-
-    public function setVolume(string $value): void
-    {
-        $this->put('volume', $value);
-    }
-
-    public function getTransactionsCount(): int
-    {
-        return (int) $this->get('transactions_count');
-    }
-
-    public function setTransactionsCount(string $value): void
-    {
-        $this->put('transactions_count', $value);
-    }
-
-    public function getVotesCount(): int
-    {
-        return (int) $this->get('votes_count');
-    }
-
-    public function setVotesCount(string $value): void
-    {
-        $this->put('votes_count', $value);
-    }
-
     public function getVotesPercentage(): float
     {
         return (float) $this->get('votes_percentage');
@@ -92,16 +62,6 @@ final class NetworkCache implements Contract
     public function setDelegateRegistrationCount(int $value): void
     {
         $this->put('delegate_registration_count', $value);
-    }
-
-    public function getFeesCollected(): float
-    {
-        return (float) $this->get('fees_collected');
-    }
-
-    public function setFeesCollected(string $value): void
-    {
-        $this->put('fees_collected', $value);
     }
 
     public function getCache(): TaggedCache

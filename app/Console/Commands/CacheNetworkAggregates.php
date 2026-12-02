@@ -4,15 +4,10 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Aggregates\DailyFeeAggregate;
-use App\Aggregates\TransactionCountAggregate;
-use App\Aggregates\TransactionVolumeAggregate;
-use App\Aggregates\VoteCountAggregate;
-use App\Aggregates\VotedBalanceAggregate;
 use App\Aggregates\VotePercentageAggregate;
-use App\Models\Scopes\DelegateRegistrationScope;
-use App\Models\Transaction;
+use App\Enums\StatsTransactionType;
 use App\Services\Cache\NetworkCache;
+use App\Services\Transactions\TransactionTotals;
 use Illuminate\Console\Command;
 
 final class CacheNetworkAggregates extends Command
@@ -33,18 +28,8 @@ final class CacheNetworkAggregates extends Command
 
     public function handle(NetworkCache $cache): void
     {
-        $cache->setVolume((new TransactionVolumeAggregate())->aggregate());
+        $cache->setVotesPercentage((new VotePercentageAggregate())->aggregate());
 
-        $cache->setTransactionsCount((new TransactionCountAggregate())->aggregate());
-
-        $votedBalance = (new VotedBalanceAggregate())->aggregate();
-
-        $cache->setVotesCount((new VoteCountAggregate($votedBalance))->aggregate());
-
-        $cache->setVotesPercentage((new VotePercentageAggregate($votedBalance))->aggregate());
-
-        $cache->setDelegateRegistrationCount(Transaction::withScope(DelegateRegistrationScope::class)->count());
-
-        $cache->setFeesCollected((new DailyFeeAggregate())->aggregate());
+        $cache->setDelegateRegistrationCount((new TransactionTotals())->current()['types'][StatsTransactionType::DELEGATE_REGISTRATION] ?? 0);
     }
 }
