@@ -17,3 +17,7 @@ beforeEach(function () {
 it('should aggregate and format', function () {
     expect($this->subject->aggregate())->toBe('10');
 });
+
+it('should use the given voted balance', function () {
+    expect((new VoteCountAggregate((string) intval(25 * 1e8)))->aggregate())->toBe('25');
+});

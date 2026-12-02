@@ -8,6 +8,7 @@ use App\Aggregates\DailyFeeAggregate;
 use App\Aggregates\TransactionCountAggregate;
 use App\Aggregates\TransactionVolumeAggregate;
 use App\Aggregates\VoteCountAggregate;
+use App\Aggregates\VotedBalanceAggregate;
 use App\Aggregates\VotePercentageAggregate;
 use App\Models\Scopes\DelegateRegistrationScope;
 use App\Models\Transaction;
@@ -36,9 +37,11 @@ final class CacheNetworkAggregates extends Command
 
         $cache->setTransactionsCount((new TransactionCountAggregate())->aggregate());
 
-        $cache->setVotesCount((new VoteCountAggregate())->aggregate());
+        $votedBalance = (new VotedBalanceAggregate())->aggregate();
 
-        $cache->setVotesPercentage((new VotePercentageAggregate())->aggregate());
+        $cache->setVotesCount((new VoteCountAggregate($votedBalance))->aggregate());
+
+        $cache->setVotesPercentage((new VotePercentageAggregate($votedBalance))->aggregate());
 
         $cache->setDelegateRegistrationCount(Transaction::withScope(DelegateRegistrationScope::class)->count());
 

@@ -4,12 +4,27 @@ declare(strict_types=1);
 
 use App\Events\Statistics\DelegateDetails;
 use App\Facades\Network;
-use App\Models\Block;
 use App\Models\Round;
 use App\Models\Transaction;
 use App\Models\Wallet;
 use App\Services\Cache\StatisticsCache;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Event;
+
+function setProducedBlocks(array $producedBlocks): void
+{
+    Wallet::all()->each(function (Wallet $wallet) use ($producedBlocks): void {
+        $attributes = $wallet->attributes;
+        if (! Arr::has($attributes, 'delegate')) {
+            return;
+        }
+
+        Arr::set($attributes, 'delegate.producedBlocks', $producedBlocks[$wallet->public_key] ?? 0);
+
+        $wallet->attributes = $attributes;
+        $wallet->save();
+    });
+}
 
 it('should cache delegate statistics', function () {
     Event::fake();
@@ -49,12 +64,9 @@ it('should cache delegate statistics', function () {
         'sender_public_key' => $newestActive->public_key,
     ]);
 
-    Block::factory()->count(10)->create([
-        'generator_public_key' => $mostBlocks->public_key,
-    ]);
-
-    Block::factory()->count(6)->create([
-        'generator_public_key' => $newestActive->public_key,
+    setProducedBlocks([
+        $mostBlocks->public_key   => 10,
+        $newestActive->public_key => 6,
     ]);
 
     $this->artisan('explorer:cache-delegate-statistics');
@@ -123,12 +135,9 @@ it('should dispatch event if most unique votes changed', function () {
         'sender_public_key' => $newestActive->public_key,
     ]);
 
-    Block::factory()->count(10)->create([
-        'generator_public_key' => $mostBlocks->public_key,
-    ]);
-
-    Block::factory()->count(6)->create([
-        'generator_public_key' => $newestActive->public_key,
+    setProducedBlocks([
+        $mostBlocks->public_key   => 10,
+        $newestActive->public_key => 6,
     ]);
 
     $this->artisan('explorer:cache-delegate-statistics');
@@ -201,12 +210,9 @@ it('should dispatch event if least unique votes changed', function () {
         'sender_public_key' => $newestActive->public_key,
     ]);
 
-    Block::factory()->count(10)->create([
-        'generator_public_key' => $mostBlocks->public_key,
-    ]);
-
-    Block::factory()->count(6)->create([
-        'generator_public_key' => $newestActive->public_key,
+    setProducedBlocks([
+        $mostBlocks->public_key   => 10,
+        $newestActive->public_key => 6,
     ]);
 
     $this->artisan('explorer:cache-delegate-statistics');
@@ -280,12 +286,9 @@ it('should dispatch event if newest active delegate changed', function () {
         'sender_public_key' => $newestActive->public_key,
     ]);
 
-    Block::factory()->count(10)->create([
-        'generator_public_key' => $mostBlocks->public_key,
-    ]);
-
-    Block::factory()->count(6)->create([
-        'generator_public_key' => $newestActive->public_key,
+    setProducedBlocks([
+        $mostBlocks->public_key   => 10,
+        $newestActive->public_key => 6,
     ]);
 
     $this->artisan('explorer:cache-delegate-statistics');
@@ -353,12 +356,9 @@ it('should dispatch event if delegate with most blocks forged changed', function
         'sender_public_key' => $newestActive->public_key,
     ]);
 
-    Block::factory()->count(10)->create([
-        'generator_public_key' => $mostBlocks->public_key,
-    ]);
-
-    Block::factory()->count(6)->create([
-        'generator_public_key' => $newestActive->public_key,
+    setProducedBlocks([
+        $mostBlocks->public_key   => 10,
+        $newestActive->public_key => 6,
     ]);
 
     $this->artisan('explorer:cache-delegate-statistics');
@@ -374,8 +374,8 @@ it('should dispatch event if delegate with most blocks forged changed', function
     Event::fake();
 
     $newMostBlocks = Wallet::factory()->activeDelegate()->create();
-    Block::factory()->count(15)->create([
-        'generator_public_key' => $newMostBlocks->public_key,
+    setProducedBlocks([
+        $newMostBlocks->public_key => 15,
     ]);
 
     $this->artisan('explorer:cache-delegate-statistics');
@@ -421,12 +421,9 @@ it('should not dispatch event if nothing changed', function () {
         'sender_public_key' => $newestActive->public_key,
     ]);
 
-    Block::factory()->count(10)->create([
-        'generator_public_key' => $mostBlocks->public_key,
-    ]);
-
-    Block::factory()->count(6)->create([
-        'generator_public_key' => $newestActive->public_key,
+    setProducedBlocks([
+        $mostBlocks->public_key   => 10,
+        $newestActive->public_key => 6,
     ]);
 
     $this->artisan('explorer:cache-delegate-statistics');
