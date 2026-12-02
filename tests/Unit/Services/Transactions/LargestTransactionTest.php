@@ -59,3 +59,39 @@ it('should only search newly settled transactions', function () {
 
     expect((new LargestTransaction($cache))->current()->id)->toBe($stored->id);
 });
+
+it('should extend the stored settled largest transaction with newly settled transactions', function () {
+    Block::factory()->create(['height' => 5, 'timestamp' => 100]);
+    Block::factory()->create(['height' => SettledBlock::RECENT_BLOCKS + 5, 'timestamp' => 1000]);
+
+    $stored = Transaction::factory()->transfer()->create(['block_id' => Block::first()->id, 'timestamp' => 10, 'amount' => 1e8]);
+    $newer  = Transaction::factory()->transfer()->create(['block_id' => Block::first()->id, 'timestamp' => 80, 'amount' => 5 * 1e8]);
+
+    $cache = new TransactionCache();
+    $cache->setSettledLargest([
+        'timestamp' => 50,
+        'id'        => $stored->id,
+        'amount'    => (string) intval(1e8),
+    ]);
+
+    expect((new LargestTransaction($cache))->current()->id)->toBe($newer->id);
+    expect($cache->getSettledLargest())->toBe([
+        'timestamp' => 100,
+        'id'        => $newer->id,
+        'amount'    => (string) intval(5 * 1e8),
+    ]);
+});
+
+it('should return null without transactions when blocks are settled', function () {
+    Block::factory()->create(['height' => 5, 'timestamp' => 100]);
+    Block::factory()->create(['height' => SettledBlock::RECENT_BLOCKS + 5, 'timestamp' => 1000]);
+
+    $cache = new TransactionCache();
+
+    expect((new LargestTransaction($cache))->current())->toBeNull();
+    expect($cache->getSettledLargest())->toBe([
+        'timestamp' => 100,
+        'id'        => null,
+        'amount'    => '0',
+    ]);
+});
