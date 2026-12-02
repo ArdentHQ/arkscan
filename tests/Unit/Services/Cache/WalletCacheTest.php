@@ -31,6 +31,14 @@ it('should get and set the performance', function () {
     expect($this->subject->getPerformance('publicKey'))->toBeArray();
 });
 
+it('should get and set the performance round', function () {
+    expect($this->subject->getPerformanceRound())->toBeNull();
+
+    $this->subject->setPerformanceRound(16);
+
+    expect($this->subject->getPerformanceRound())->toBe(16);
+});
+
 it('should get and set the productivity', function () {
     expect($this->subject->getProductivity('publicKey'))->toBe(-1.0);
 

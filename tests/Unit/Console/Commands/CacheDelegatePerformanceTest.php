@@ -147,3 +147,123 @@ it('uses the 52st block to set the performance on the second range', function ()
         false,
     ]);
 });
+
+it('should mark a delegate that has never forged as missing both rounds', function () {
+    Round::factory()->create([
+        'round'      => 16,
+        'public_key' => 'generator',
+    ]);
+
+    (new CacheDelegatePerformance())->handle();
+
+    expect((new WalletCache())->getPerformance('generator'))->toBe([
+        false,
+        false,
+    ]);
+});
+
+it('should ignore blocks from other generators', function () {
+    $round = 16;
+
+    Round::factory()->create([
+        'round'      => $round,
+        'public_key' => 'generator',
+    ]);
+
+    Block::factory()->create([
+        'generator_public_key' => 'other',
+        'height'               => ($round - 1) * Network::delegateCount(),
+    ]);
+
+    (new CacheDelegatePerformance())->handle();
+
+    expect((new WalletCache())->getPerformance('generator'))->toBe([
+        false,
+        false,
+    ]);
+});
+
+it('should not recalculate within the same round once the previous round is complete', function () {
+    $round = 16;
+
+    Round::factory()->create([
+        'round'      => $round,
+        'public_key' => 'generator',
+    ]);
+
+    Block::factory()->create([
+        'generator_public_key' => 'other',
+        'height'               => ($round - 1) * Network::delegateCount(),
+    ]);
+
+    (new CacheDelegatePerformance())->handle();
+
+    expect((new WalletCache())->getPerformanceRound())->toBe($round);
+    expect((new WalletCache())->getPerformance('generator'))->toBe([false, false]);
+
+    Block::factory()->create([
+        'generator_public_key' => 'generator',
+        'height'               => ($round - 1) * Network::delegateCount() - 1,
+    ]);
+
+    (new CacheDelegatePerformance())->handle();
+
+    expect((new WalletCache())->getPerformance('generator'))->toBe([false, false]);
+});
+
+it('should keep recalculating while the last block of the previous round is missing', function () {
+    $round = 16;
+
+    Round::factory()->create([
+        'round'      => $round,
+        'public_key' => 'generator',
+    ]);
+
+    (new CacheDelegatePerformance())->handle();
+
+    expect((new WalletCache())->getPerformanceRound())->toBeNull();
+    expect((new WalletCache())->getPerformance('generator'))->toBe([false, false]);
+
+    Block::factory()->create([
+        'generator_public_key' => 'generator',
+        'height'               => ($round - 1) * Network::delegateCount(),
+    ]);
+
+    (new CacheDelegatePerformance())->handle();
+
+    expect((new WalletCache())->getPerformanceRound())->toBe($round);
+    expect((new WalletCache())->getPerformance('generator'))->toBe([false, true]);
+});
+
+it('should recalculate when a new round starts', function () {
+    $round = 16;
+
+    Round::factory()->create([
+        'round'      => $round,
+        'public_key' => 'generator',
+    ]);
+
+    Block::factory()->create([
+        'generator_public_key' => 'generator',
+        'height'               => ($round - 1) * Network::delegateCount(),
+    ]);
+
+    (new CacheDelegatePerformance())->handle();
+
+    expect((new WalletCache())->getPerformance('generator'))->toBe([false, true]);
+
+    Round::factory()->create([
+        'round'      => $round + 1,
+        'public_key' => 'generator',
+    ]);
+
+    Block::factory()->create([
+        'generator_public_key' => 'other',
+        'height'               => $round * Network::delegateCount(),
+    ]);
+
+    (new CacheDelegatePerformance())->handle();
+
+    expect((new WalletCache())->getPerformanceRound())->toBe($round + 1);
+    expect((new WalletCache())->getPerformance('generator'))->toBe([true, false]);
+});

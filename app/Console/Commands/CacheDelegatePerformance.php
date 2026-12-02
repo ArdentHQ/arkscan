@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Facades\Network;
+use App\Models\Block;
 use App\Models\Round;
 use App\Services\Cache\WalletCache;
 use App\Services\Monitor\Monitor;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 
 final class CacheDelegatePerformance extends Command
 {
@@ -29,36 +29,44 @@ final class CacheDelegatePerformance extends Command
 
     public function handle(): void
     {
+        $cache = new WalletCache();
         $round = Monitor::roundNumber();
 
-        $query = Round::query()
+        if ($cache->getPerformanceRound() === $round) {
+            return;
+        }
+
+        [$firstRangeStart, $firstRangeEnd]   = Monitor::heightRangeByRound($round - 2);
+        [$secondRangeStart, $secondRangeEnd] = Monitor::heightRangeByRound($round - 1);
+
+        $publicKeys = Round::query()
             ->where('round', $round)
-            ->limit(Network::delegateCount())
-            ->select([
-                'rounds.public_key',
-                DB::raw('MAX(rounds.balance) as balance'),
-            ])
-            ->join('blocks', 'blocks.generator_public_key', '=', 'rounds.public_key');
-
-        collect(range($round - 2, $round - 1))
-            ->each(function ($round, int $index) use ($query) : void {
-                [$start, $end] = Monitor::heightRangeByRound($round);
-
-                // `bool_or` is equivalent to `some` in PGSQL and is used here to
-                // check if there is at least one block on the range.
-                $query->addSelect(DB::raw(sprintf('bool_or(blocks.height BETWEEN %s AND %s) round_%s', $start, $end, $index)));
-            });
-
-        $results = $query
             ->orderBy('balance', 'desc')
             ->orderBy('public_key', 'asc')
-            ->groupBy('rounds.public_key')
-            ->get();
-        $results->each(function ($row) : void {
-            (new WalletCache())->setPerformance($row['public_key'], [
-                $row['round_0'],
-                $row['round_1'],
+            ->limit(Network::delegateCount())
+            ->pluck('public_key');
+
+        $forgedHeights = Block::query()
+            ->whereBetween('height', [$firstRangeStart, $secondRangeEnd])
+            ->whereIn('generator_public_key', $publicKeys)
+            ->toBase()
+            ->select(['generator_public_key', 'height'])
+            ->get()
+            ->groupBy('generator_public_key')
+            ->map(fn ($blocks) => $blocks->pluck('height')->map(fn ($height) => (int) $height));
+
+        foreach ($publicKeys as $publicKey) {
+            $heights = $forgedHeights->get($publicKey, collect());
+
+            $cache->setPerformance($publicKey, [
+                $heights->contains(fn (int $height) => $height >= $firstRangeStart && $height <= $firstRangeEnd),
+                $heights->contains(fn (int $height) => $height >= $secondRangeStart && $height <= $secondRangeEnd),
             ]);
-        });
+        }
+
+        // Only skip later runs in this round once the previous round is fully stored, as the round can be registered before its last block is
+        if (Block::where('height', $secondRangeEnd)->exists()) {
+            $cache->setPerformanceRound($round);
+        }
     }
 }
