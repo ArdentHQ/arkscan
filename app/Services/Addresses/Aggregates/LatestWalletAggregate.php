@@ -4,99 +4,46 @@ declare(strict_types=1);
 
 namespace App\Services\Addresses\Aggregates;
 
+use App\Enums\CoreTransactionTypeEnum;
 use App\Facades\Network;
+use App\Models\Transaction;
 use App\Models\Wallet;
 use App\Services\Cache\StatisticsCache;
 use ARKEcosystem\Foundation\UserInterface\Support\DateFormat;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 final class LatestWalletAggregate
 {
+    /**
+     * Find the newest wallet (by its first received transaction) among the transactions since the previous check.
+     *
+     * Returns null when no wallet received its first transaction since then.
+     */
     public function aggregate(): ?Wallet
     {
-        $cacheKey = 'commands:cache_address_statistics/last_run';
+        $cache = new StatisticsCache();
 
-        $newestQuery = Wallet::query()
-            ->select('wallets.address', DB::raw('MIN(transactions.timestamp) as timestamp'))
-            ->leftJoin('transactions', 'wallets.address', '=', 'transactions.recipient_id')
-            ->whereNotNull('transactions.sender_public_key')
-            ->whereNotNull('transactions.recipient_id')
-            ->where('transactions.type', '!=', 6)
-            ->groupBy('wallets.address')
-            ->orderBy('timestamp', 'desc')
-            ->limit(1);
-
-        $newestMultipaymentQuery = Wallet::query()
-            ->select([
-                'address',
-                'timestamp' => DB::raw('least(timestamp, standard_timestamp) as timestamp'),
-            ])
-            ->from(function ($query) {
-                $query->select([
-                    'wallets.address',
-                    DB::raw('MIN(transactions.timestamp) as timestamp'),
-                    'standard_timestamp' => function ($query) {
-                        $query->from('wallets', 'w')
-                            ->select(DB::raw('MIN(t.timestamp) as timestamp'))
-                            ->leftJoin('transactions as t', 'w.address', '=', 't.recipient_id')
-                            ->whereColumn('t.recipient_id', '=', 'wallets.address')
-                            ->where('t.type', '!=', 6)
-                            ->groupBy('w.address')
-                            ->orderBy('timestamp', 'desc')
-                            ->limit(1);
-                    },
-                ])
-                ->from('wallets')
-                ->join(DB::raw(
-                    '(select
-                        "t"."id",
-                        "t"."timestamp",
-                        jsonb_array_elements("t".asset->\'payments\')->>\'recipientId\' as multipayment_recipient
-                    from
-                        transactions "t") "transactions"'
-                ), 'multipayment_recipient', '=', 'wallets.address', 'left')
-                ->whereNotNull('transactions.multipayment_recipient')
-                ->groupBy('wallets.address')
-                ->orderBy('timestamp', 'desc')
-                ->limit(1);
-            }, 'data');
-
-        $lastRun = Cache::get($cacheKey, null);
-        if ($lastRun !== null) {
-            $newestQuery->whereRaw(sprintf('timestamp + %d > ?', Network::epoch()->timestamp), [$lastRun->timestamp]);
-            $newestMultipaymentQuery->whereRaw(sprintf('timestamp + %d > ?', Network::epoch()->timestamp), [$lastRun->timestamp]);
+        $toTimestamp = Transaction::max('timestamp');
+        if ($toTimestamp === null) {
+            return null;
         }
 
-        $newest = null;
-
-        /** @var ?Wallet $newestStandard */
-        $newestStandard = $newestQuery->first();
-
-        /** @var ?Wallet $newestMultipayment */
-        $newestMultipayment = $newestMultipaymentQuery->first();
-
-        if ($newestStandard !== null) {
-            $newest = $newestStandard;
-
-            if ($newestMultipayment !== null && $newestMultipayment->timestamp > $newestStandard->timestamp) {
-                $newest = $newestMultipayment;
-            }
-        } elseif ($newestMultipayment !== null) {
-            $newest = $newestMultipayment;
+        $toTimestamp   = (int) $toTimestamp;
+        $fromTimestamp = $cache->getNewestAddressCheckedTimestamp();
+        if ($fromTimestamp !== null && $fromTimestamp >= $toTimestamp) {
+            return null;
         }
+
+        $newest = $this->findNewest($fromTimestamp, $toTimestamp);
+
+        $cache->setNewestAddressCheckedTimestamp($toTimestamp);
 
         if ($newest === null) {
             return null;
         }
 
-        // Cache last run timestamp for newest wallet query
-        Cache::rememberForever($cacheKey, function () {
-            return Carbon::now();
-        });
-
-        $cache = new StatisticsCache();
         $cache->setNewestAddress([
             'address'   => $newest->address,
             'timestamp' => $newest->timestamp,
@@ -104,5 +51,69 @@ final class LatestWalletAggregate
         ]);
 
         return $newest;
+    }
+
+    private function findNewest(?int $fromTimestamp, int $toTimestamp): ?Wallet
+    {
+        $query = Wallet::query()
+            ->select('wallets.address', DB::raw('MIN(recipients.timestamp) as timestamp'))
+            ->joinSub($this->recipients($fromTimestamp, $toTimestamp), 'recipients', 'recipients.recipient', '=', 'wallets.address')
+            ->groupBy('wallets.address')
+            ->orderBy('timestamp', 'desc');
+
+        // Without a previous check every recipient's first transaction is in range
+        if ($fromTimestamp === null) {
+            return $query->first();
+        }
+
+        foreach ($query->get() as $candidate) {
+            if (! $this->receivedBefore($candidate->address, $fromTimestamp)) {
+                return $candidate;
+            }
+        }
+
+        return null;
+    }
+
+    private function recipients(?int $fromTimestamp, int $toTimestamp): Builder
+    {
+        $standard = DB::connection('explorer')
+            ->table('transactions')
+            ->select(['recipient_id as recipient', 'timestamp'])
+            ->where('type', '!=', CoreTransactionTypeEnum::MULTI_PAYMENT)
+            ->whereNotNull('recipient_id')
+            ->whereNotNull('sender_public_key')
+            ->when($fromTimestamp !== null, fn ($query) => $query->where('timestamp', '>', $fromTimestamp))
+            ->where('timestamp', '<=', $toTimestamp);
+
+        $multipayments = DB::connection('explorer')
+            ->query()
+            ->selectRaw('payment->>\'recipientId\' as recipient, transactions.timestamp')
+            ->fromRaw('transactions, jsonb_array_elements(transactions.asset->\'payments\') as payment')
+            ->where('transactions.type', CoreTransactionTypeEnum::MULTI_PAYMENT)
+            ->when($fromTimestamp !== null, fn ($query) => $query->where('transactions.timestamp', '>', $fromTimestamp))
+            ->where('transactions.timestamp', '<=', $toTimestamp);
+
+        return $standard->unionAll($multipayments);
+    }
+
+    private function receivedBefore(string $address, int $timestamp): bool
+    {
+        $hasStandard = Transaction::query()
+            ->where('recipient_id', $address)
+            ->where('type', '!=', CoreTransactionTypeEnum::MULTI_PAYMENT)
+            ->whereNotNull('sender_public_key')
+            ->where('timestamp', '<=', $timestamp)
+            ->exists();
+
+        if ($hasStandard) {
+            return true;
+        }
+
+        return Transaction::query()
+            ->where('type', CoreTransactionTypeEnum::MULTI_PAYMENT)
+            ->where('timestamp', '<=', $timestamp)
+            ->whereRaw('asset->\'payments\' @> ?::jsonb', [json_encode([['recipientId' => $address]])])
+            ->exists();
     }
 }

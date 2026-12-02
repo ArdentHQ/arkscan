@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Transactions\Aggregates\Fees;
 
-use App\Services\Transactions\Aggregates\Fees\Historical\AllAggregate;
 use App\Services\Transactions\Aggregates\Fees\Historical\DayAggregate;
 use App\Services\Transactions\Aggregates\Fees\Historical\MonthAggregate;
 use App\Services\Transactions\Aggregates\Fees\Historical\QuarterAggregate;
@@ -15,7 +14,7 @@ use InvalidArgumentException;
 final class HistoricalAggregateFactory
 {
     /**
-     * @return DayAggregate|WeekAggregate|MonthAggregate|QuarterAggregate|YearAggregate|AllAggregate
+     * @return DayAggregate|WeekAggregate|MonthAggregate|QuarterAggregate|YearAggregate
      */
     public static function make(string $period)
     {
@@ -37,10 +36,6 @@ final class HistoricalAggregateFactory
 
         if ($period === 'year') {
             return new YearAggregate();
-        }
-
-        if ($period === 'all') {
-            return new AllAggregate();
         }
 
         throw new InvalidArgumentException('Invalid aggregate period.');

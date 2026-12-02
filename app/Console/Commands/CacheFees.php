@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Enums\StatsPeriods;
+use App\Services\BigNumber;
 use App\Services\Cache\FeeCache;
 use App\Services\Forms;
 use App\Services\Transactions\Aggregates\Fees\HistoricalAggregateFactory;
 use App\Services\Transactions\Aggregates\Fees\LastFeeAggregate;
+use App\Services\Transactions\TransactionTotals;
 use Illuminate\Console\Command;
 
 final class CacheFees extends Command
@@ -31,7 +33,9 @@ final class CacheFees extends Command
 
     public function handle(FeeCache $cache): void
     {
-        $cache->setHistorical(StatsPeriods::ALL, HistoricalAggregateFactory::make(StatsPeriods::ALL)->aggregate());
+        $months = (new TransactionTotals())->current()['months'];
+
+        $cache->setHistorical(StatsPeriods::ALL, collect($months)->map(fn ($month) => BigNumber::new($month['fee'])->toFloat()));
 
         collect([
             StatsPeriods::DAY,
