@@ -17,8 +17,9 @@ final class WebhooksController
 
     public function __invoke(): void
     {
+        // Webhooks registered with --target are signed without the host, so Core can call a node directly
         // @phpstan-ignore-next-line
-        if (! request()->hasValidSignature()) {
+        if (! request()->hasValidSignature() && ! request()->hasValidRelativeSignature()) {
             abort(401);
         }
 

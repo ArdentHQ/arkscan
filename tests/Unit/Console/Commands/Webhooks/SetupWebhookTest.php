@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\Webhook;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 
 it('should execute the command', function () {
@@ -32,6 +33,25 @@ it('should execute the command', function () {
     expect($webhook->host)->toBe('1.2.3.4');
     expect($webhook->port)->toBe(4004);
     expect($webhook->event)->toBe('test.event');
+
+    Http::assertSent(fn (Request $request) => str_starts_with($request['target'], config('app.url').'/webhooks?signature='));
+});
+
+it('should register a relative signed target on the given base url', function () {
+    Http::fake(Http::response([
+        'data' => [
+            'id'    => 'responseId',
+            'token' => 'random-token',
+        ],
+    ], 201));
+
+    Artisan::call('ark:webhook:setup', [
+        '--host'   => '1.2.3.4',
+        '--event'  => 'test.event',
+        '--target' => 'http://10.0.0.11/',
+    ]);
+
+    Http::assertSent(fn (Request $request) => str_starts_with($request['target'], 'http://10.0.0.11/webhooks?signature='));
 });
 
 it('should require host', function () {

@@ -46,6 +46,32 @@ it('should not dispatch a random event on webhook', function () {
     Queue::assertPushed(BroadcastEvent::class, 0);
 });
 
+it('should accept a relative signed url on a different host', function () {
+    Queue::fake();
+
+    $this
+        ->post('http://10.0.0.11'.URL::signedRoute('webhooks', [], null, false), [
+            'event' => 'block.applied',
+            'data'  => [
+                'generatorPublicKey' => 'public-key',
+            ],
+        ])
+        ->assertOk();
+
+    Queue::assertPushed(BroadcastEvent::class, 1);
+});
+
+it('should reject an absolute signed url on a different host', function () {
+    Queue::fake();
+
+    $absoluteUrl = URL::signedRoute('webhooks');
+    $path        = parse_url($absoluteUrl, PHP_URL_PATH).'?'.parse_url($absoluteUrl, PHP_URL_QUERY);
+
+    $this
+        ->post('http://10.0.0.11'.$path, ['event' => 'block.applied'])
+        ->assertUnauthorized();
+});
+
 describe('block', function () {
     beforeEach(function () {
         $this->block = [

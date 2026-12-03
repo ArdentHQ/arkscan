@@ -17,7 +17,7 @@ final class SetupWebhook extends Command
      *
      * @var string
      */
-    protected $signature = 'ark:webhook:setup {--host=} {--port=4004} {--event=}';
+    protected $signature = 'ark:webhook:setup {--host=} {--port=4004} {--event=} {--target= : Base URL Core should call instead of APP_URL, e.g. http://10.0.0.11}';
 
     /**
      * The console command description.
@@ -41,6 +41,9 @@ final class SetupWebhook extends Command
 
         /** @var string|null $event */
         $event = $this->option('event');
+
+        /** @var string|null $target */
+        $target = $this->option('target');
 
         if ($coreHost === null) {
             $this->error('Missing [host] argument.');
@@ -69,7 +72,7 @@ final class SetupWebhook extends Command
         try {
             $response = Http::post($url, [
                 'event'      => $event,
-                'target'     => URL::signedRoute('webhooks'),
+                'target'     => $this->targetUrl($target),
                 'enabled'    => true,
                 'conditions' => [],
             ]);
@@ -106,5 +109,14 @@ final class SetupWebhook extends Command
 
             return Command::FAILURE;
         }
+    }
+
+    private function targetUrl(?string $target): string
+    {
+        if ($target === null) {
+            return URL::signedRoute('webhooks');
+        }
+
+        return rtrim($target, '/').URL::signedRoute('webhooks', [], null, false);
     }
 }
