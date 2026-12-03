@@ -34,8 +34,8 @@ it('should cache annual data for current year', function () {
     expect($cache->getAnnualData($currentYear))->toBe([
         'year'         => $currentYear,
         'transactions' => 5,
-        'volume'       => '50.0000000000000000',
-        'fees'         => '0.50000000000000000000',
+        'volume'       => '50.00000000',
+        'fees'         => '0.50000000',
         'blocks'       => 5,
     ]);
 
@@ -99,8 +99,8 @@ it('should cache annual data for all time', function () {
     expect($cache->getAnnualData($currentYear))->toBe([
         'year'         => 2023,
         'transactions' => 6,
-        'volume'       => '61.0000000000000000',
-        'fees'         => '0.60000000000000000000',
+        'volume'       => '61.00000000',
+        'fees'         => '0.60000000',
         'blocks'       => 5,
     ]);
 
@@ -153,8 +153,8 @@ it('should not dispatch event if nothing changes', function () {
     expect($cache->getAnnualData($currentYear))->toBe([
         'year'         => $currentYear,
         'transactions' => 5,
-        'volume'       => '50.0000000000000000',
-        'fees'         => '0.50000000000000000000',
+        'volume'       => '50.00000000',
+        'fees'         => '0.50000000',
         'blocks'       => 5,
     ]);
 
@@ -189,8 +189,8 @@ it('should dispatch event for all data when the transaction count changes', func
     expect($cache->getAnnualData($currentYear))->toBe([
         'year'         => $currentYear,
         'transactions' => 5,
-        'volume'       => '50.0000000000000000',
-        'fees'         => '0.50000000000000000000',
+        'volume'       => '50.00000000',
+        'fees'         => '0.50000000',
         'blocks'       => 5,
     ]);
 
@@ -212,8 +212,8 @@ it('should dispatch event for all data when the transaction count changes', func
     expect($cache->getAnnualData($currentYear))->toBe([
         'year'         => $currentYear,
         'transactions' => 5,
-        'volume'       => '50.0000000000000000',
-        'fees'         => '0.50000000000000000000',
+        'volume'       => '50.00000000',
+        'fees'         => '0.50000000',
         'blocks'       => 5,
     ]);
 
@@ -263,8 +263,8 @@ it('should dispatch event for all data when the block count changes', function (
     expect($cache->getAnnualData($currentYear))->toBe([
         'year'         => $currentYear,
         'transactions' => 5,
-        'volume'       => '50.0000000000000000',
-        'fees'         => '0.50000000000000000000',
+        'volume'       => '50.00000000',
+        'fees'         => '0.50000000',
         'blocks'       => 5,
     ]);
 
@@ -289,8 +289,8 @@ it('should dispatch event for all data when the block count changes', function (
     expect($cache->getAnnualData($currentYear))->toBe([
         'year'         => $currentYear,
         'transactions' => 5,
-        'volume'       => '50.0000000000000000',
-        'fees'         => '0.50000000000000000000',
+        'volume'       => '50.00000000',
+        'fees'         => '0.50000000',
         'blocks'       => 5,
     ]);
 
@@ -327,8 +327,8 @@ it('should dispatch event for current year when the transaction count changes', 
     expect($cache->getAnnualData($currentYear))->toBe([
         'year'         => $currentYear,
         'transactions' => 5,
-        'volume'       => '50.0000000000000000',
-        'fees'         => '0.50000000000000000000',
+        'volume'       => '50.00000000',
+        'fees'         => '0.50000000',
         'blocks'       => 5,
     ]);
 
@@ -350,8 +350,8 @@ it('should dispatch event for current year when the transaction count changes', 
     expect($cache->getAnnualData($currentYear))->toBe([
         'year'         => $currentYear,
         'transactions' => 6,
-        'volume'       => '60.0000000000000000',
-        'fees'         => '0.60000000000000000000',
+        'volume'       => '60.00000000',
+        'fees'         => '0.60000000',
         'blocks'       => 5,
     ]);
 
@@ -380,8 +380,8 @@ it('should dispatch event for current year when the block count changes', functi
     expect($cache->getAnnualData($currentYear))->toBe([
         'year'         => $currentYear,
         'transactions' => 5,
-        'volume'       => '50.0000000000000000',
-        'fees'         => '0.50000000000000000000',
+        'volume'       => '50.00000000',
+        'fees'         => '0.50000000',
         'blocks'       => 5,
     ]);
 
@@ -400,8 +400,8 @@ it('should dispatch event for current year when the block count changes', functi
     expect($cache->getAnnualData($currentYear))->toBe([
         'year'         => $currentYear,
         'transactions' => 5,
-        'volume'       => '50.0000000000000000',
-        'fees'         => '0.50000000000000000000',
+        'volume'       => '50.00000000',
+        'fees'         => '0.50000000',
         'blocks'       => 6,
     ]);
 
@@ -476,8 +476,8 @@ it('should not cache all annual data if already set', function () {
     expect($cache->getAnnualData(2024))->toBe([
         'year'         => 2024,
         'transactions' => 0,
-        'volume'       => '0',
-        'fees'         => '0',
+        'volume'       => '0.00000000',
+        'fees'         => '0.00000000',
         'blocks'       => 0,
     ]);
 });
@@ -524,8 +524,8 @@ it('should cache all annual data with flag even if not already set', function ()
     expect($cache->getAnnualData(2024))->toBe([
         'year'         => 2024,
         'transactions' => 0,
-        'volume'       => '0',
-        'fees'         => '0',
+        'volume'       => '0.00000000',
+        'fees'         => '0.00000000',
         'blocks'       => 0,
     ]);
 });

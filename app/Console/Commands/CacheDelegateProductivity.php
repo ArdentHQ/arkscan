@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Facades\Rounds;
-use App\Jobs\CacheProductivityByPublicKey;
-use App\Models\Round;
+use App\Models\ForgingStats;
+use App\Services\Cache\WalletCache;
 use App\Services\Monitor\Monitor;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
+use Mattiasgeniar\Percentage\Percentage;
 
 final class CacheDelegateProductivity extends Command
 {
@@ -26,12 +28,30 @@ final class CacheDelegateProductivity extends Command
      */
     protected $description = 'Calculate and cache the productivity for each active delegate.';
 
-    public function handle(): void
+    public function handle(WalletCache $cache): void
     {
-        Rounds::allByRound(Monitor::roundNumber())
-            ->each(function ($round) {
-                /** @var Round $round */
-                return (bool) CacheProductivityByPublicKey::dispatch($round->public_key)->onQueue('productivity');
-            });
+        $publicKeys = Rounds::allByRound(Monitor::roundNumber())->pluck('public_key');
+
+        $stats = ForgingStats::query()
+            ->whereIn('public_key', $publicKeys)
+            ->groupBy('public_key')
+            ->select([
+                'public_key',
+                DB::raw('COUNT(*) FILTER (WHERE forged) as forged'),
+                DB::raw('COUNT(*) FILTER (WHERE NOT forged) as missed'),
+            ])
+            ->toBase()
+            ->get()
+            ->keyBy('public_key');
+
+        foreach ($publicKeys as $publicKey) {
+            $row    = $stats->get($publicKey);
+            $forged = (int) ($row->forged ?? 0);
+            $missed = (int) ($row->missed ?? 0);
+            $total  = $forged + $missed;
+
+            $cache->setMissedBlocks($publicKey, $missed);
+            $cache->setProductivity($publicKey, $total > 0 ? Percentage::calculate($forged, $total) : 0);
+        }
     }
 }

@@ -9,14 +9,13 @@ use App\Enums\CoreTransactionTypeEnum;
 use App\Events\Statistics\DelegateDetails;
 use App\Facades\Network;
 use App\Facades\Rounds;
-use App\Models\Block;
+use App\Facades\Wallets;
 use App\Models\Transaction;
 use App\Services\Cache\StatisticsCache;
 use App\Services\Cache\WalletCache;
 use App\Services\Wallets\Aggregates\UniqueVotersAggregate;
 use Illuminate\Console\Command;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\DB;
 
 final class CacheDelegateStatistics extends Command
 {
@@ -93,13 +92,17 @@ final class CacheDelegateStatistics extends Command
             $cache->setOldestActiveDelegate($oldestActiveDelegateTx->sender_public_key, (int) Network::epoch()->timestamp + $oldestActiveDelegateTx->timestamp);
         }
 
-        $mostBlocksForged = Block::select(DB::raw('COUNT(*), generator_public_key'))->groupBy('generator_public_key')->orderBy('count', 'desc')->limit(1)->first();
+        $mostBlocksForged = Wallets::allWithUsername()
+            ->whereRaw("(attributes->'delegate'->>'producedBlocks')::bigint > 0")
+            ->orderByRaw("(attributes->'delegate'->>'producedBlocks')::bigint DESC")
+            ->limit(1)
+            ->value('public_key');
         if ($mostBlocksForged !== null) {
-            if (! $this->hasChanges && $cache->getMostBlocksForged() !== $mostBlocksForged->generator_public_key) {
+            if (! $this->hasChanges && $cache->getMostBlocksForged() !== $mostBlocksForged) {
                 $this->hasChanges = true;
             }
 
-            $cache->setMostBlocksForged($mostBlocksForged->generator_public_key);
+            $cache->setMostBlocksForged($mostBlocksForged);
         }
 
         $this->dispatchEvent(DelegateDetails::class);

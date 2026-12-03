@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Jobs\CacheResignationId;
 use App\Models\Scopes\DelegateResignationScope;
 use App\Models\Transaction;
+use App\Services\Cache\WalletCache;
 use Illuminate\Console\Command;
 
 final class CacheDelegateResignationIds extends Command
@@ -25,15 +25,15 @@ final class CacheDelegateResignationIds extends Command
      */
     protected $description = 'Cache all transaction IDs for delegate resignations.';
 
-    public function handle(): void
+    public function handle(WalletCache $cache): void
     {
         Transaction::query()
             ->select('sender_public_key', 'id')
             ->withScope(DelegateResignationScope::class)
             ->cursor()
-            ->each(function ($transaction) {
+            ->each(function ($transaction) use ($cache): void {
                 // @phpstan-ignore-next-line
-                CacheResignationId::dispatch($transaction->sender_public_key, (string) $transaction->id)->onQueue('resignations');
+                $cache->setResignationId($transaction->sender_public_key, (string) $transaction->id);
             });
     }
 }
