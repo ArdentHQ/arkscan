@@ -52,11 +52,6 @@ final class BigNumber implements Stringable
         return $this->value->toInt();
     }
 
-    public function toInt(): int
-    {
-        return intval($this->toFloat());
-    }
-
     public function toFloat(): float
     {
         return $this->value->dividedByExact(1e8)->toFloat();
