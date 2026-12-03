@@ -101,3 +101,18 @@ it('should render with a height, volume, supply and market cap for BTC', functio
         ->assertSee('136,280,982 ARK') // Supply
         ->assertSee('4,268.32035624 BTC'); // Market cap
 });
+
+it('should round down the supply', function () {
+    Config::set('arkscan.networks.development.canBeExchanged', false);
+
+    Block::factory()->create([
+        'height'               => 5651290,
+        'generator_public_key' => Wallet::factory()->create([
+            'balance' => '17726781554800001',
+        ])->public_key,
+    ]);
+
+    Livewire::test(Statistics::class)
+        ->assertSee('177,267,815 DARK')
+        ->assertDontSee('177,267,815.548');
+});
