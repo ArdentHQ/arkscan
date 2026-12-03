@@ -10,6 +10,8 @@ use App\Events\Statistics\AnnualData;
 use App\Facades\Network;
 use App\Services\BigNumber;
 use App\Services\Cache\StatisticsCache;
+use App\Services\Transactions\TransactionTotals;
+use Brick\Math\BigDecimal;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Arr;
@@ -122,39 +124,26 @@ final class CacheAnnualStatistics extends Command
 
     private function cacheCurrentYear(StatisticsCache $cache): void
     {
-        $epoch       = (int) Network::epoch()->timestamp;
-        $startOfYear = (int) Carbon::now()->startOfYear()->timestamp;
-        $year        = Carbon::now()->year;
+        $year = Carbon::now()->year;
 
-        /** @var \stdClass|null $transactionData */
-        $transactionData = DB::connection('explorer')
-            ->query()
-            ->select([
-                DB::raw('COUNT(*) as transactions'),
-                DB::raw('SUM(amount) / 1e8 as amount'), // TODO: include multipayments
-                DB::raw('SUM(fee) / 1e8 as fees'),
-            ])
-            ->from('transactions')
-            ->where('timestamp', '>=', $startOfYear - $epoch)
-            ->first();
+        $transactionCount = 0;
+        $blocksData       = 0;
+        $amount           = BigDecimal::zero();
+        $fee              = BigDecimal::zero();
 
-        $multipaymentAmount = DB::connection('explorer')
-            ->query()
-            ->select(DB::raw('SUM((payment->>\'amount\')::bigint) / 1e8 AS amount'))
-            ->fromRaw('transactions LEFT JOIN LATERAL jsonb_array_elements(asset->\'payments\') AS payment on true')
-            ->where('transactions.type', '=', CoreTransactionTypeEnum::MULTI_PAYMENT)
-            ->where('timestamp', '>=', $startOfYear - $epoch)
-            ->first()->amount ?? '0';
+        foreach ((new TransactionTotals())->current()['months'] as $month => $totals) {
+            if (! str_starts_with($month, $year.'-')) {
+                continue;
+            }
 
-        $blocksData = DB::connection('explorer')
-            ->query()
-            ->from('blocks')
-            ->where('timestamp', '>=', $startOfYear - $epoch)
-            ->count();
+            $transactionCount += $totals['count'];
+            $blocksData += $totals['blocks'];
+            $amount = $amount->plus($totals['amount'])->plus($totals['multipayment']);
+            $fee    = $fee->plus($totals['fee']);
+        }
 
-        $transactionCount = (int) $transactionData?->transactions;
-        $volume           = BigNumber::new($transactionData->amount ?? '0')->plus($multipaymentAmount)->__toString();
-        $fees             = (string) ($transactionData->fees ?? '0');
+        $volume = (string) BigDecimal::ofUnscaledValue($amount->toBigInteger(), 8);
+        $fees   = (string) BigDecimal::ofUnscaledValue($fee->toBigInteger(), 8);
 
         if (! $this->hasChanges) {
             $existingData = $cache->getAnnualData($year) ?? [];

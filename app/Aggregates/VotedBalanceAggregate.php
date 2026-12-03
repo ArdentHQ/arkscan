@@ -7,13 +7,13 @@ namespace App\Aggregates;
 use App\Contracts\Aggregate;
 use App\Models\Wallet;
 
-final class VoteCountAggregate implements Aggregate
+final class VotedBalanceAggregate implements Aggregate
 {
     public function aggregate(): string
     {
-        return (string) (Wallet::query()
+        return (string) Wallet::query()
             ->where('balance', '>', 0)
             ->whereNotNull('attributes->vote')
-            ->sum('balance') / 1e8);
+            ->sum('balance');
     }
 }

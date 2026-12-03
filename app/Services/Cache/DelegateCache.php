@@ -13,46 +13,6 @@ final class DelegateCache implements Contract
 {
     use ManagesCache;
 
-    public function getTotalAmounts(): array
-    {
-        return $this->get('total_amounts', []);
-    }
-
-    public function setTotalAmounts(array $data): void
-    {
-        $this->put('total_amounts', $data);
-    }
-
-    public function getTotalBlocks(): array
-    {
-        return $this->get('total_blocks', []);
-    }
-
-    public function setTotalBlocks(array $data): void
-    {
-        $this->put('total_blocks', $data);
-    }
-
-    public function getTotalFees(): array
-    {
-        return $this->get('total_fees', []);
-    }
-
-    public function setTotalFees(array $data): void
-    {
-        $this->put('total_fees', $data);
-    }
-
-    public function getTotalRewards(): array
-    {
-        return $this->get('total_rewards', []);
-    }
-
-    public function setTotalRewards(array $data): void
-    {
-        $this->put('total_rewards', $data);
-    }
-
     public function getTotalWalletsVoted(): int
     {
         return (int) $this->get('total_wallets_voted', 0);

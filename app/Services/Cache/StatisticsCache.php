@@ -148,6 +148,18 @@ final class StatisticsCache implements Contract
         return $this->get('newest_address', null);
     }
 
+    public function getNewestAddressCheckedTimestamp(): ?int
+    {
+        $timestamp = $this->get('newest_address/checked_timestamp');
+
+        return $timestamp === null ? null : (int) $timestamp;
+    }
+
+    public function setNewestAddressCheckedTimestamp(int $timestamp): void
+    {
+        $this->put('newest_address/checked_timestamp', $timestamp);
+    }
+
     public function setMostTransactions(array $value): void
     {
         $this->put('most_transactions', $value);

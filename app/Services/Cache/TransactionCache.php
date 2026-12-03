@@ -60,6 +60,38 @@ final class TransactionCache implements Contract
         $this->put('largest/amount', $id);
     }
 
+    /**
+     * @return array{timestamp: ?int, months: array<string, array{count: int, amount: string, fee: string, multipayment: string, blocks: int}>, types: array<string, int>}|null
+     */
+    public function getSettledTotals(): ?array
+    {
+        return $this->get('settled_totals');
+    }
+
+    /**
+     * @param array{timestamp: ?int, months: array<string, array{count: int, amount: string, fee: string, multipayment: string, blocks: int}>, types: array<string, int>} $totals
+     */
+    public function setSettledTotals(array $totals): void
+    {
+        $this->put('settled_totals', $totals);
+    }
+
+    /**
+     * @return array{timestamp: int, id: ?string, amount: string}|null
+     */
+    public function getSettledLargest(): ?array
+    {
+        return $this->get('settled_largest');
+    }
+
+    /**
+     * @param array{timestamp: int, id: ?string, amount: string} $largest
+     */
+    public function setSettledLargest(array $largest): void
+    {
+        $this->put('settled_largest', $largest);
+    }
+
     public function getCache(): TaggedCache
     {
         return Cache::tags('transaction');
