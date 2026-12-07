@@ -57,7 +57,7 @@ it('should show no data if not ready', function () {
 });
 
 it('should use the produced blocks attribute as total', function () {
-    $wallet = Wallet::factory()->activeDelegate()->create();
+    $wallet             = Wallet::factory()->activeDelegate()->create();
     $wallet->attributes = [
         ...$wallet->attributes,
         'delegate' => [
