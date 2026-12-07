@@ -5,27 +5,42 @@ declare(strict_types=1);
 namespace App\Services\Wallets\Aggregates;
 
 use App\Models\Wallet;
-use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
+use stdClass;
 
 final class UniqueVotersAggregate
 {
-    public function aggregate(bool $sortDescending = true): ?Collection
+    /**
+     * @return array{most: array{public_key: string, voter_count: int}, least: array{public_key: string, voter_count: int}}|null
+     */
+    public function aggregate(): ?array
     {
-        // phpstan-ignore-next-line
-        $result = Wallet::query()
-            ->select(DB::raw('attributes->>\'vote\' as public_key, COUNT(*) as voter_count'))
+        $results = Wallet::query()
+            ->toBase()
+            ->selectRaw('attributes->>\'vote\' as public_key, COUNT(*) as voter_count')
             ->where('balance', '>=', 1 * 1e8)
             ->whereRaw('attributes->>\'vote\' IS NOT NULL')
             ->groupByRaw('attributes->>\'vote\'')
-            ->orderBy('voter_count', $sortDescending ? 'desc' : 'asc')
-            ->limit(1)
-            ->first();
+            ->orderBy('voter_count', 'desc')
+            ->get();
 
-        if ($result === null) {
-            return $result;
+        if ($results->isEmpty()) {
+            return null;
         }
 
-        return collect($result);
+        return [
+            'most'  => $this->format($results->first()),
+            'least' => $this->format($results->last()),
+        ];
+    }
+
+    /**
+     * @return array{public_key: string, voter_count: int}
+     */
+    private function format(stdClass $result): array
+    {
+        return [
+            'public_key'  => $result->public_key,
+            'voter_count' => (int) $result->voter_count,
+        ];
     }
 }

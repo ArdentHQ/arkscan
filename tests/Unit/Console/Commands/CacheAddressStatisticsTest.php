@@ -14,6 +14,11 @@ use ARKEcosystem\Foundation\UserInterface\Support\DateFormat;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Event;
 
+function resetFactoryNonces(Wallet ...$keep): void
+{
+    Wallet::whereNotIn('public_key', collect($keep)->pluck('public_key'))->update(['nonce' => 0]);
+}
+
 it('should cache address holdings', function () {
     Event::fake();
 
@@ -67,6 +72,7 @@ it('should cache unique addresses', function () {
     $genesisWallet = Wallet::factory()->create([
         'address'    => 'genesis-address',
         'public_key' => 'genesis-public_key',
+        'nonce'      => 1,
     ]);
     Transaction::factory()->transfer()->create([
         'block_height'      => 1,
@@ -77,12 +83,14 @@ it('should cache unique addresses', function () {
 
     $largest = Wallet::factory()->create([
         'balance' => BigNumber::new(1000000 * 1e8),
+        'nonce'   => 0,
     ]);
 
     $newest = Wallet::factory()->create([
         'balance'    => BigNumber::new(10 * 1e8),
         'address'    => 'newest-address',
         'public_key' => 'newest-public_key',
+        'nonce'      => 2,
     ]);
 
     $newestTimestamp = Timestamp::fromUnix(Carbon::parse('2024-04-01 15:04:13')->unix())->unix();
@@ -98,6 +106,8 @@ it('should cache unique addresses', function () {
         'recipient_id'      => $newest->address,
         'timestamp'         => $newestTimestamp + 1,
     ]);
+
+    resetFactoryNonces($genesisWallet, $newest);
 
     $this->artisan('explorer:cache-address-statistics');
 
@@ -142,12 +152,34 @@ it('should handle null scenarios for unique addresses', function () {
     Event::assertDispatchedTimes(UniqueAddresses::class, 0);
 });
 
+it('should only look up the genesis address once', function () {
+    $cache = new StatisticsCache();
+    $cache->setGenesisAddress([
+        'address' => 'cached-genesis-address',
+        'value'   => 'cached',
+    ]);
+
+    $wallet = Wallet::factory()->create();
+    Transaction::factory()->transfer()->create([
+        'block_height'      => 1,
+        'sender_public_key' => $wallet->public_key,
+    ]);
+
+    $this->artisan('explorer:cache-address-statistics');
+
+    expect($cache->getGenesisAddress())->toBe([
+        'address' => 'cached-genesis-address',
+        'value'   => 'cached',
+    ]);
+});
+
 it('should should dispatch event if most transactions has changed', function () {
     Event::fake();
 
     $genesisWallet = Wallet::factory()->create([
         'address'    => 'genesis-address',
         'public_key' => 'genesis-public_key',
+        'nonce'      => 1,
     ]);
     Transaction::factory()->transfer()->create([
         'block_height'      => 1,
@@ -158,12 +190,14 @@ it('should should dispatch event if most transactions has changed', function () 
 
     Wallet::factory()->create([
         'balance' => BigNumber::new(1000000 * 1e8),
+        'nonce'   => 0,
     ]);
 
     $newest = Wallet::factory()->create([
         'balance'    => BigNumber::new(10 * 1e8),
         'address'    => 'newest-address',
         'public_key' => 'newest-public_key',
+        'nonce'      => 2,
     ]);
 
     $newestTimestamp = Timestamp::fromUnix(Carbon::parse('2024-04-01 15:04:13')->unix())->unix();
@@ -180,6 +214,8 @@ it('should should dispatch event if most transactions has changed', function () 
         'timestamp'         => $newestTimestamp + 1,
     ]);
 
+    resetFactoryNonces($genesisWallet, $newest);
+
     $this->artisan('explorer:cache-address-statistics');
 
     Event::assertDispatchedTimes(AddressHoldings::class, 1);
@@ -194,6 +230,10 @@ it('should should dispatch event if most transactions has changed', function () 
         'timestamp'         => $newestTimestamp + 1,
     ]);
 
+    $newest->update(['nonce' => 3]);
+
+    resetFactoryNonces($genesisWallet, $newest);
+
     $this->artisan('explorer:cache-address-statistics');
 
     Event::assertDispatchedTimes(AddressHoldings::class, 1);
@@ -205,6 +245,7 @@ it('should should dispatch event if most transactions has changed', function () 
         'balance'    => BigNumber::new(10 * 1e8),
         'address'    => 'most-transactions_address',
         'public_key' => 'most-transactions_public_key',
+        'nonce'      => 5,
     ]);
 
     Transaction::factory(5)->transfer()->create([
@@ -213,6 +254,8 @@ it('should should dispatch event if most transactions has changed', function () 
         'recipient_id'      => $mostTransactionsWallet->address,
         'timestamp'         => $newestTimestamp,
     ]);
+
+    resetFactoryNonces($genesisWallet, $newest, $mostTransactionsWallet);
 
     $this->artisan('explorer:cache-address-statistics');
 
