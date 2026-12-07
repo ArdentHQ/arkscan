@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Facades\Wallets;
-use App\Models\Wallet;
-use App\Services\BigNumber;
 use App\Services\Cache\DelegateCache;
 use App\Services\Cache\WalletCache;
 use Illuminate\Console\Command;
@@ -56,18 +54,5 @@ final class CacheDelegateVoterCounts extends Command
         $results->each(fn ($total, $publicKey) => $walletCache->setVoterCount($publicKey, $total));
 
         $delegateCache->setAllVoterCounts($results->toArray());
-
-        $voted = Wallet::query()
-            ->whereRaw("\"attributes\"->>'vote' is not null")
-            ->toBase()
-            ->selectRaw('COUNT(*) as count, SUM(balance) as balance')
-            ->first();
-
-        if ($voted === null || (int) $voted->count === 0) {
-            return;
-        }
-
-        $delegateCache->setTotalWalletsVoted((int) $voted->count);
-        $delegateCache->setTotalBalanceVoted(BigNumber::new($voted->balance)->toFloat());
     }
 }
