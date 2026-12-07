@@ -320,6 +320,7 @@ it('should should dispatch event if largest has changed', function () {
 
     Wallet::factory()->create([
         'balance' => BigNumber::new(4000000 * 1e8),
+        'nonce'   => 0,
     ]);
 
     $this->artisan('explorer:cache-address-statistics');
