@@ -22,8 +22,7 @@ final class ExchangeRate
     {
         $exchangeRate = 0;
         if ($timestamp !== null) {
-            $prices       = (new CryptoDataCache())->getPrices(Settings::currency().'.week');
-            $exchangeRate = Arr::get($prices, Timestamp::fromGenesis($timestamp)->format('Y-m-d'), 0);
+            $exchangeRate = Arr::get(self::weeklyPrices(Settings::currency()), Timestamp::fromGenesis($timestamp)->format('Y-m-d'), 0);
         } else {
             $exchangeRate = static::currentRate();
         }
@@ -64,6 +63,11 @@ final class ExchangeRate
 
     public static function rates(): Collection
     {
-        return (new CryptoDataCache())->getPrices(Settings::currency().'.week');
+        return self::weeklyPrices(Settings::currency());
+    }
+
+    private static function weeklyPrices(string $currency): Collection
+    {
+        return once(fn () => (new CryptoDataCache())->getPrices($currency.'.week'));
     }
 }

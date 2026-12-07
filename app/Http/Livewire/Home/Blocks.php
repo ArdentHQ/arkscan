@@ -57,7 +57,7 @@ final class Blocks extends Component
         $total = CacheNetworkHeight::execute();
 
         $blocks = Block::withScope(OrderByHeightScope::class)
-            ->with('transactions')
+            ->with('transactions:id,block_id,type,type_group,amount,asset')
             ->forPage($page, $this->perPage)
             ->get();
 
