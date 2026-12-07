@@ -64,7 +64,7 @@ final class WalletBlockTable extends TabbedTableComponent
         $total = (int) Arr::get(Wallets::findByPublicKey($this->publicKey)->attributes, 'delegate.producedBlocks', 0);
 
         $blocks = Block::where('generator_public_key', $this->publicKey)
-            ->with('transactions')
+            ->with('transactions:id,block_id,type,type_group,amount,asset')
             ->withScope(OrderByHeightScope::class)
             ->forPage($page, $this->perPage)
             ->get();
