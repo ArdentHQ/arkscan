@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Livewire\Home;
 
+use App\Actions\CacheNetworkHeight;
 use App\Http\Livewire\Concerns\DeferLoading;
 use App\Http\Livewire\Concerns\HasTablePagination;
 use App\Models\Block;
@@ -11,7 +12,6 @@ use App\Models\Scopes\OrderByHeightScope;
 use App\ViewModels\ViewModelFactory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Facades\Cache;
 use Livewire\Component;
 
 /**
@@ -53,7 +53,8 @@ final class Blocks extends Component
 
         $page = $this->page ?? 1;
 
-        $total = Cache::remember('blocks_total_count', 60, fn () => Block::query()->count());
+        // Heights are sequential from 1, so the tip height equals the block count
+        $total = CacheNetworkHeight::execute();
 
         $blocks = Block::withScope(OrderByHeightScope::class)
             ->with('transactions')
