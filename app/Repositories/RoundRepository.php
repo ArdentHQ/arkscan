@@ -39,7 +39,10 @@ final class RoundRepository implements Contract
         $delegates   = new SupportCollection(DelegateTracker::execute($delegates, $heightRange[0]));
 
         if ($withBlock) {
-            $blocks = Block::whereBetween('height', $heightRange)->get()->keyBy('generator_public_key');
+            $blocks = Block::select('id', 'generator_public_key')
+                ->whereBetween('height', $heightRange)
+                ->get()
+                ->keyBy('generator_public_key');
 
             $delegates = $delegates->map(fn ($delegate) => [
                 ...$delegate,

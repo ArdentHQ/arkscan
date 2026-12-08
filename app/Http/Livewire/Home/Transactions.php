@@ -57,6 +57,7 @@ final class Transactions extends Component
 
         $transactions = Transaction::query()
             ->withScope(OrderByTimestampScope::class)
+            ->with('votedFor', 'unvotedFor')
             ->forPage($page, $this->perPage)
             ->get();
 
