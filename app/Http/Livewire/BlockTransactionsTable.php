@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Livewire;
 
 use App\Http\Livewire\Concerns\HasLazyLoadingPagination;
-use App\Models\Block;
 use App\Models\Scopes\OrderByTimestampScope;
+use App\Models\Transaction;
 use App\ViewModels\BlockViewModel;
 use App\ViewModels\ViewModelFactory;
 use Illuminate\Contracts\View\View;
@@ -29,11 +29,6 @@ final class BlockTransactionsTable extends Component
         $this->blockId    = $block->id();
     }
 
-    public function getBlock(): Block
-    {
-        return Block::findOrFail($this->blockId);
-    }
-
     public function render(): View
     {
         return view('livewire.block-transactions-table', [
@@ -43,8 +38,7 @@ final class BlockTransactionsTable extends Component
 
     public function getLazyLoadedDataProperty(): Collection
     {
-        return $this->getBlock()
-            ->transactions()
+        return Transaction::where('block_id', $this->blockId)
             ->withScope(OrderByTimestampScope::class)
             ->with('votedFor', 'unvotedFor')
             ->limit($this->perPage * $this->getPage())

@@ -57,7 +57,7 @@ final class BlockTable extends Component
         $heightFrom      = $heightTo - $this->perPage;
 
         $blocks = Block::withScope(OrderByTimestampScope::class)
-            ->with('transactions')
+            ->with('transactions:id,block_id,type,type_group,amount,asset')
             ->where('height', '<=', $heightTo)
             ->where('height', '>', $heightFrom)
             ->get();

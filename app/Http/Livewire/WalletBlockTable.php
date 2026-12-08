@@ -11,6 +11,8 @@ use App\Models\Scopes\OrderByHeightScope;
 use App\ViewModels\ViewModelFactory;
 use App\ViewModels\WalletViewModel;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Arr;
 use Illuminate\View\View;
 
 /** @property LengthAwarePaginator $blocks */
@@ -56,9 +58,20 @@ final class WalletBlockTable extends TabbedTableComponent
             return new LengthAwarePaginator([], 0, $this->perPage);
         }
 
-        return Block::where('generator_public_key', $this->publicKey)
-            ->with('transactions')
+        $page = $this->getPage();
+
+        // COUNT(*) on blocks for a delegate is slow, so use the total tracked by core instead
+        $total = (int) Arr::get(Wallets::findByPublicKey($this->publicKey)->attributes, 'delegate.producedBlocks', 0);
+
+        $blocks = Block::where('generator_public_key', $this->publicKey)
+            ->with('transactions:id,block_id,type,type_group,amount,asset')
             ->withScope(OrderByHeightScope::class)
-            ->paginate($this->perPage);
+            ->forPage($page, $this->perPage)
+            ->get();
+
+        return new LengthAwarePaginator($blocks, $total, $this->perPage, $page, [
+            'path'     => Paginator::resolveCurrentPath(),
+            'pageName' => 'page',
+        ]);
     }
 }

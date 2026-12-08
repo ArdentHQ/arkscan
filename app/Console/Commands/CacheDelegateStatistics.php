@@ -37,59 +37,45 @@ final class CacheDelegateStatistics extends Command
 
     public function handle(StatisticsCache $cache, WalletCache $walletCache): void
     {
-        $mostVotedDelegate = (new UniqueVotersAggregate())->aggregate();
-        if ($mostVotedDelegate !== null) {
-            $publicKey = $mostVotedDelegate['public_key'];
-            if ($cache->getMostUniqueVoters() !== $publicKey) {
+        $uniqueVoters = (new UniqueVotersAggregate())->aggregate();
+        if ($uniqueVoters !== null) {
+            ['most' => $mostVotedDelegate, 'least' => $leastVotedDelegate] = $uniqueVoters;
+
+            if ($cache->getMostUniqueVoters() !== $mostVotedDelegate['public_key']) {
                 $this->hasChanges = true;
-            } elseif ($publicKey !== null && $walletCache->getVoterCount($publicKey) !== $mostVotedDelegate['voter_count']) {
+            } elseif ($walletCache->getVoterCount($mostVotedDelegate['public_key']) !== $mostVotedDelegate['voter_count']) {
+                $this->hasChanges = true;
+            } elseif ($cache->getLeastUniqueVoters() !== $leastVotedDelegate['public_key']) {
+                $this->hasChanges = true;
+            } elseif ($walletCache->getVoterCount($leastVotedDelegate['public_key']) !== $leastVotedDelegate['voter_count']) {
                 $this->hasChanges = true;
             }
 
-            $cache->setMostUniqueVoters($publicKey);
-
-            $walletCache->setVoterCount($publicKey, $mostVotedDelegate['voter_count']);
-        }
-
-        $leastVotedDelegate = (new UniqueVotersAggregate())->aggregate(sortDescending: false);
-        if ($leastVotedDelegate !== null) {
-            if (! $this->hasChanges) {
-                if ($cache->getLeastUniqueVoters() !== $leastVotedDelegate['public_key']) {
-                    $this->hasChanges = true;
-                } elseif ($leastVotedDelegate['public_key'] !== null && $walletCache->getVoterCount($leastVotedDelegate['public_key']) !== $leastVotedDelegate['voter_count']) {
-                    $this->hasChanges = true;
-                }
-            }
+            $cache->setMostUniqueVoters($mostVotedDelegate['public_key']);
+            $walletCache->setVoterCount($mostVotedDelegate['public_key'], $mostVotedDelegate['voter_count']);
 
             $cache->setLeastUniqueVoters($leastVotedDelegate['public_key']);
-
             $walletCache->setVoterCount($leastVotedDelegate['public_key'], $leastVotedDelegate['voter_count']);
         }
 
-        $activeDelegates = Rounds::allByRound(Rounds::current())->pluck(['public_key']);
+        $activeDelegateRegistrations = Transaction::where('type', '=', CoreTransactionTypeEnum::DELEGATE_REGISTRATION)
+            ->whereIn('sender_public_key', Rounds::allByRound(Rounds::current())->pluck('public_key'))
+            ->orderBy('timestamp', 'asc')
+            ->toBase()
+            ->get(['sender_public_key', 'timestamp']);
 
-        $newestActiveDelegateTx = Transaction::where('type', '=', CoreTransactionTypeEnum::DELEGATE_REGISTRATION)
-            ->whereIn('sender_public_key', $activeDelegates)
-            ->orderBy('timestamp', 'desc')
-            ->limit(1)
-            ->first();
-
+        $newestActiveDelegateTx = $activeDelegateRegistrations->last();
         if ($newestActiveDelegateTx !== null) {
             if (! $this->hasChanges && Arr::get($cache->getNewestActiveDelegate() ?? [], 'publicKey') !== $newestActiveDelegateTx->sender_public_key) {
                 $this->hasChanges = true;
             }
 
-            $cache->setNewestActiveDelegate($newestActiveDelegateTx->sender_public_key, (int) Network::epoch()->timestamp + $newestActiveDelegateTx->timestamp);
+            $cache->setNewestActiveDelegate($newestActiveDelegateTx->sender_public_key, (int) Network::epoch()->timestamp + (int) $newestActiveDelegateTx->timestamp);
         }
 
-        $oldestActiveDelegateTx = Transaction::where('type', '=', CoreTransactionTypeEnum::DELEGATE_REGISTRATION)
-            ->whereIn('sender_public_key', $activeDelegates)
-            ->orderBy('timestamp', 'asc')
-            ->limit(1)
-            ->first();
-
+        $oldestActiveDelegateTx = $activeDelegateRegistrations->first();
         if ($oldestActiveDelegateTx !== null) {
-            $cache->setOldestActiveDelegate($oldestActiveDelegateTx->sender_public_key, (int) Network::epoch()->timestamp + $oldestActiveDelegateTx->timestamp);
+            $cache->setOldestActiveDelegate($oldestActiveDelegateTx->sender_public_key, (int) Network::epoch()->timestamp + (int) $oldestActiveDelegateTx->timestamp);
         }
 
         $mostBlocksForged = Wallets::allWithUsername()

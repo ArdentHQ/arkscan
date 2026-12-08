@@ -31,11 +31,14 @@ final class HeaderStats extends Component
 
     public function missedBlocks(): array
     {
-        $stats = ForgingStats::where('forged', false)->get();
+        $stats = ForgingStats::where('forged', false)
+            ->toBase()
+            ->selectRaw('COUNT(*) as missed, COUNT(DISTINCT public_key) as delegates')
+            ->first();
 
         return [
-            $stats->count(),
-            $stats->unique('public_key')->count(),
+            (int) ($stats->missed ?? 0),
+            (int) ($stats->delegates ?? 0),
         ];
     }
 }

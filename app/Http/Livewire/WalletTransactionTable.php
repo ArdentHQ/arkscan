@@ -108,6 +108,7 @@ final class WalletTransactionTable extends TabbedTableComponent
 
         return $this->getTransactionsQuery()
             ->withScope(OrderByTimestampScope::class)
+            ->with('votedFor', 'unvotedFor')
             ->paginate($this->perPage);
     }
 
