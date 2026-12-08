@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace App\DTO;
 
-use App\Facades\Wallets;
+use App\Services\Cache\WalletCache;
 use App\Services\ExchangeRate;
-use Illuminate\Support\Arr;
 
 final class Payment
 {
@@ -14,13 +13,12 @@ final class Payment
 
     private string $address;
 
-    private ?string $username = null;
+    private false|string|null $username = false;
 
     public function __construct(private int $timestamp, array $payment)
     {
         $this->amount      = $payment['amount'] / 1e8;
         $this->address     = $payment['recipientId'];
-        $this->username    = Arr::get(Wallets::findByAddress($payment['recipientId']), 'attributes.delegate.username');
     }
 
     public function amount(): float
@@ -40,6 +38,10 @@ final class Payment
 
     public function username(): ?string
     {
+        if ($this->username === false) {
+            $this->username = (new WalletCache())->getUsernameByAddress($this->address);
+        }
+
         return $this->username;
     }
 

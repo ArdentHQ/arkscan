@@ -10,6 +10,10 @@ use Mattiasgeniar\Percentage\Percentage;
 
 final class VotePercentageAggregate implements Aggregate
 {
+    public function __construct(private string $votedBalance)
+    {
+    }
+
     public function aggregate(): string
     {
         $supply = CacheNetworkSupply::execute();
@@ -18,7 +22,7 @@ final class VotePercentageAggregate implements Aggregate
         }
 
         return (string) Percentage::calculate(
-            (float) (new VotedBalanceAggregate())->aggregate(),
+            (float) $this->votedBalance,
             $supply
         );
     }

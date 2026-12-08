@@ -55,3 +55,35 @@ it('should show no data if not ready', function () {
         ->call('setIsReady')
         ->assertSee($block->id);
 });
+
+it('should use the produced blocks attribute as total', function () {
+    $wallet             = Wallet::factory()->activeDelegate()->create();
+    $wallet->attributes = [
+        ...$wallet->attributes,
+        'delegate' => [
+            ...$wallet->attributes['delegate'],
+            'producedBlocks' => 1234,
+        ],
+    ];
+    $wallet->save();
+
+    Block::factory(3)->create([
+        'generator_public_key' => $wallet->public_key,
+    ]);
+
+    $component = Livewire::test(WalletBlockTable::class, [ViewModelFactory::make($wallet)])
+        ->call('setIsReady');
+
+    expect($component->instance()->blocks->total())->toBe(1234);
+    expect($component->instance()->blocks->count())->toBe(3);
+});
+
+it('should show no results message if wallet has no produced blocks', function () {
+    $wallet = Wallet::factory()->create([
+        'attributes' => [],
+    ]);
+
+    Livewire::test(WalletBlockTable::class, [ViewModelFactory::make($wallet)])
+        ->call('setIsReady')
+        ->assertSee(trans('tables.wallet.blocks.no_results'));
+});

@@ -8,9 +8,13 @@ use App\DTO\MemoryWallet;
 
 trait InteractsWithWallets
 {
+    private ?MemoryWallet $senderWallet = null;
+
+    private ?MemoryWallet $recipientWallet = null;
+
     public function sender(): ?MemoryWallet
     {
-        return MemoryWallet::fromPublicKey($this->transaction->sender_public_key);
+        return $this->senderWallet ??= MemoryWallet::fromPublicKey($this->transaction->sender_public_key);
     }
 
     public function recipient(): ?MemoryWallet
@@ -19,6 +23,6 @@ trait InteractsWithWallets
             return $this->sender();
         }
 
-        return MemoryWallet::fromAddress($this->transaction->recipient_id);
+        return $this->recipientWallet ??= MemoryWallet::fromAddress($this->transaction->recipient_id);
     }
 }

@@ -9,6 +9,8 @@ use App\Services\Identity;
 
 final class MemoryWallet
 {
+    private false|string|null $username = false;
+
     private function __construct(public string $address, public ?string $publicKey)
     {
     }
@@ -35,7 +37,11 @@ final class MemoryWallet
 
     public function username(): ?string
     {
-        return (new WalletCache())->getUsernameByAddress($this->address);
+        if ($this->username === false) {
+            $this->username = (new WalletCache())->getUsernameByAddress($this->address);
+        }
+
+        return $this->username;
     }
 
     public function isDelegate(): bool

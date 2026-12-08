@@ -8,9 +8,11 @@ use App\DTO\MemoryWallet;
 
 trait HasDelegate
 {
+    private ?MemoryWallet $delegateWallet = null;
+
     public function delegate(): MemoryWallet
     {
-        return MemoryWallet::fromPublicKey($this->block->generator_public_key);
+        return $this->delegateWallet ??= MemoryWallet::fromPublicKey($this->block->generator_public_key);
     }
 
     public function address(): string
