@@ -16,7 +16,7 @@ final class RoundRepositoryWithCache implements RoundRepository
 {
     use ManagesCache;
 
-    /** @var array<int, SupportCollection> */
+    /** @var array<int, array{expiresAt: int, value: SupportCollection}> */
     private array $delegates = [];
 
     public function __construct(private RoundRepository $rounds)
@@ -37,7 +37,20 @@ final class RoundRepositoryWithCache implements RoundRepository
     {
         // Called for every delegate row on the monitor, so avoid hitting the cache store for each of them.
         // remember() must be called directly from here, as the cache key is derived from the caller.
-        return $this->delegates[(int) $withBlock] ??= $this->remember(fn () => $this->rounds->delegates($withBlock), Network::blockTime() / 2);
+        $ttl  = Network::blockTime() / 2;
+        $memo = $this->delegates[(int) $withBlock] ?? null;
+        if ($memo !== null && $memo['expiresAt'] > now()->getTimestamp()) {
+            return $memo['value'];
+        }
+
+        $value = $this->remember(fn () => $this->rounds->delegates($withBlock), $ttl);
+
+        $this->delegates[(int) $withBlock] = [
+            'expiresAt' => now()->getTimestamp() + $ttl,
+            'value'     => $value,
+        ];
+
+        return $value;
     }
 
     private function getCache(): TaggedCache
