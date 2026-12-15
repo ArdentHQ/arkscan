@@ -245,11 +245,11 @@ describe('Overview', function () {
 
                 $browser->waitForText(substr($wallet->address, 0, 7))
                     ->click('[data-testid="wallet:show-legacy-address"] > button')
-                    ->waitForText(substr($legacyAddress, 0, 7))
+                    ->waitForText(substr($legacyAddress, 0, 5))
                     ->click('[data-testid="wallet:show-legacy-address:clipboard"] button')
                     ->waitForText(trans('pages.wallet.legacy_address_copied'))
                     ->click('button[data-testid="wallet:show-legacy-address:close"]')
-                    ->assertDontSee(substr($legacyAddress, 0, 7))
+                    ->assertDontSee(substr($legacyAddress, 0, 5))
                     ->assertScript('navigator.clipboard.readText()', $legacyAddress);
             }
         });
