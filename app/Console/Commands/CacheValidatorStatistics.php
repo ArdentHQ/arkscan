@@ -5,14 +5,13 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Facades\Rounds;
-use App\Models\Block;
 use App\Models\Scopes\ValidatorRegistrationScope;
 use App\Models\Transaction;
+use App\Models\Wallet;
 use App\Services\Cache\StatisticsCache;
 use App\Services\Cache\WalletCache;
 use App\Services\Wallets\Aggregates\UniqueVotersAggregate;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 
 final class CacheValidatorStatistics extends Command
 {
@@ -32,29 +31,24 @@ final class CacheValidatorStatistics extends Command
 
     public function handle(StatisticsCache $cache, WalletCache $walletCache): void
     {
-        $mostVotedValidator = (new UniqueVotersAggregate())->aggregate();
-        if ($mostVotedValidator !== null) {
+        $uniqueVoters = (new UniqueVotersAggregate())->aggregate();
+        if ($uniqueVoters !== null) {
+            ['most' => $mostVotedValidator, 'least' => $leastVotedValidator] = $uniqueVoters;
+
             $cache->setMostUniqueVoters($mostVotedValidator['address']);
-
             $walletCache->setVoterCount($mostVotedValidator['address'], $mostVotedValidator['voter_count']);
-        }
 
-        $leastVotedValidator = (new UniqueVotersAggregate())->aggregate(sortDescending: false);
-        if ($leastVotedValidator !== null) {
             $cache->setLeastUniqueVoters($leastVotedValidator['address']);
-
             $walletCache->setVoterCount($leastVotedValidator['address'], $leastVotedValidator['voter_count']);
         }
 
-        $activeValidators = Rounds::current()->validators;
+        $activeValidatorRegistrations = Transaction::withScope(ValidatorRegistrationScope::class)
+            ->whereIn('from', Rounds::current()->validators)
+            ->orderBy('timestamp', 'asc')
+            ->get(['from', 'timestamp']);
 
         /** @var Transaction|null $newestActiveValidatorTx */
-        $newestActiveValidatorTx = Transaction::withScope(ValidatorRegistrationScope::class)
-            ->whereIn('from', $activeValidators)
-            ->orderBy('timestamp', 'desc')
-            ->limit(1)
-            ->first();
-
+        $newestActiveValidatorTx = $activeValidatorRegistrations->last();
         if ($newestActiveValidatorTx !== null) {
             $cache->setNewestActiveValidator(
                 $newestActiveValidatorTx->from,
@@ -63,12 +57,7 @@ final class CacheValidatorStatistics extends Command
         }
 
         /** @var Transaction|null $oldestActiveValidatorTx */
-        $oldestActiveValidatorTx = Transaction::withScope(ValidatorRegistrationScope::class)
-            ->whereIn('from', $activeValidators)
-            ->orderBy('timestamp', 'asc')
-            ->limit(1)
-            ->first();
-
+        $oldestActiveValidatorTx = $activeValidatorRegistrations->first();
         if ($oldestActiveValidatorTx !== null) {
             $cache->setOldestActiveValidator(
                 $oldestActiveValidatorTx->from,
@@ -76,14 +65,15 @@ final class CacheValidatorStatistics extends Command
             );
         }
 
-        $mostBlocksForged = Block::select(DB::raw('COUNT(*), proposer'))
-            ->groupBy('proposer')
-            ->orderBy('count', 'desc')
+        $mostBlocksForged = Wallet::query()
+            ->whereNotNull('attributes->validatorPublicKey')
+            ->whereRaw("(attributes->>'validatorProducedBlocks')::bigint > 0")
+            ->orderByRaw("(attributes->>'validatorProducedBlocks')::bigint DESC")
             ->limit(1)
-            ->first();
+            ->value('address');
 
         if ($mostBlocksForged !== null) {
-            $cache->setMostBlocksForged($mostBlocksForged->proposer);
+            $cache->setMostBlocksForged($mostBlocksForged);
         }
     }
 }

@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Aggregates\VotePercentageAggregate;
-use App\Models\Wallet;
 use App\Services\Cache\NetworkCache;
 
 beforeEach(function () {
@@ -12,16 +11,7 @@ beforeEach(function () {
 it('should aggregate and format', function () {
     (new NetworkCache())->setSupply(fn () => 136280982 * 1e18);
 
-    $wallet  = Wallet::factory()->create();
-    $wallet2 = Wallet::factory()->create([
-        'balance'    => 100000000 * 1e18,
-
-        'attributes' => [
-            'vote' => $wallet->public_key,
-        ],
-    ]);
-
-    $aggregate = (new VotePercentageAggregate())->aggregate();
+    $aggregate = (new VotePercentageAggregate(strval(100000000 * 1e18)))->aggregate();
 
     expect($aggregate)->toBeString();
     expect(number_format((float) $aggregate, 12))->toBe('73.377809972047');
@@ -31,7 +21,7 @@ it('should aggregate and format', function () {
 it('should return zero if no vote balance', function () {
     (new NetworkCache())->setSupply(fn () => 136280982 * 1e18);
 
-    $aggregate = (new VotePercentageAggregate())->aggregate();
+    $aggregate = (new VotePercentageAggregate('0'))->aggregate();
 
     expect($aggregate)->toBeString();
     expect($aggregate)->toBe('0');
@@ -40,7 +30,7 @@ it('should return zero if no vote balance', function () {
 it('should return zero if no supply', function () {
     (new NetworkCache())->setSupply(fn () => '0');
 
-    $aggregate = (new VotePercentageAggregate())->aggregate();
+    $aggregate = (new VotePercentageAggregate('0'))->aggregate();
 
     expect($aggregate)->toBeString();
     expect($aggregate)->toBe('0');
