@@ -96,25 +96,27 @@ function MobileGasTooltip({ statistics }: { statistics: IHomeStatistics }) {
     );
 }
 
-function FormatGasValue({ value }: { value: number }) {
-    const { settings } = useSharedData();
-    const userCurrency = settings!.currency;
-    const isFiatCurrency = isFiat(userCurrency);
-
-    if (!isFiatCurrency) {
-        return <>{currency(value, userCurrency, true)}</>;
+function formatGasValue(value: number, userCurrency: string): string {
+    if (!isFiat(userCurrency)) {
+        return currency(value, userCurrency, true);
     }
 
     if (value > 0 && value < 0.01) {
-        return <>{`< ${currency(0.01, userCurrency)}`}</>;
+        return `< ${currency(0.01, userCurrency)}`;
     }
 
-    return <>{currency(value, userCurrency)}</>;
+    return currency(value, userCurrency);
+}
+
+function FormatGasValue({ value }: { value: number }) {
+    const { settings } = useSharedData();
+
+    return <>{formatGasValue(value, settings!.currency)}</>;
 }
 
 export default function Statistics({ statistics }: { statistics: IHomeStatistics }) {
     const { t } = useTranslation();
-    const { network, chart } = useSharedData<HomeProps>();
+    const { network, chart, settings } = useSharedData<HomeProps>();
 
     return (
         <div className="px-6 md:mx-auto md:max-w-7xl md:border-0 md:px-10">
@@ -210,7 +212,7 @@ export default function Statistics({ statistics }: { statistics: IHomeStatistics
                                     <span>
                                         {t("pages.home.statistics.gas_average_value", {
                                             value: network.canBeExchanged
-                                                ? statistics.gas.average.value
+                                                ? formatGasValue(statistics.gas.average.value, settings!.currency)
                                                 : `${formatGwei(statistics.gas.average.amount)} ${t("general.gwei")}`,
                                         })}
                                     </span>
