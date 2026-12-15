@@ -68,7 +68,8 @@ export default function TransactionToken({
 
     const tokenTransfer = details.tokenTransfer;
 
-    const rawAmount = tokenTransfer.amount !== null ? UnitConverter.formatUnits(tokenTransfer.amount, "ark") : null;
+    const rawAmount =
+        tokenTransfer.amount !== null ? UnitConverter.formatUnits(tokenTransfer.amount, "ark").toNumber() : null;
 
     return (
         <PageSection title={t("pages.transaction.tokens_transferred")}>
