@@ -8,7 +8,7 @@ import { UnitConverter } from "@arkecosystem/typescript-crypto";
 import { currency } from "@/utils/number-formatter";
 import CompactAmount from "@/Components/Tokens/CompactAmount";
 import { Transaction } from "@/models/Transaction";
-import BigNumber from "bignumber.js";
+import BigNumber from "@/utils/big-number";
 
 export default function TransactionToken({
     transaction,
@@ -48,7 +48,6 @@ export default function TransactionToken({
                         amount={totalRaw.toFixed()}
                         tokenSymbol={tokenSymbol}
                         fullTokenSymbol={details.token?.symbolFull}
-                        showFullOnDesktop
                     />
                 </SectionDetailRow>
 
@@ -85,7 +84,11 @@ export default function TransactionToken({
 
             {rawAmount !== null && (
                 <SectionDetailRow title={t("pages.transaction.header.amount")} headerWidthClass={headerWidthClass}>
-                    <CompactAmount amount={rawAmount} tokenSymbol={tokenSymbol} showFullOnDesktop />
+                    <CompactAmount
+                        amount={rawAmount}
+                        tokenSymbol={tokenSymbol}
+                        fullTokenSymbol={details.token?.symbolFull}
+                    />
                 </SectionDetailRow>
             )}
 

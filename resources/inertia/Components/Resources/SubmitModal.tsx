@@ -1,11 +1,11 @@
 import Modal from "@/Components/General/Modal";
 import { useTranslation } from "react-i18next";
 import React, { RefObject } from "react";
-import useToast from "@/Providers/Toast/useToast";
-import submitForm from "@/utils/submit-form";
+import useSubmitForm from "@/utils/submit-form";
 
 interface SubmitModalProps {
     ref: RefObject<HTMLFormElement | null>;
+    title: string;
     route: string;
     isOpen: boolean;
     onClose: () => void;
@@ -18,6 +18,7 @@ interface SubmitModalProps {
 
 export default function SubmitModal({
     ref,
+    title,
     route,
     isOpen,
     onClose,
@@ -28,30 +29,30 @@ export default function SubmitModal({
     disabled = false,
 }: SubmitModalProps) {
     const { t } = useTranslation();
-    const { addToast } = useToast();
+
+    const { submit } = useSubmitForm({
+        route,
+        formRef: ref,
+        setErrors,
+        onSuccess: () => {
+            onClose();
+        },
+        onFinish: () => {
+            validateFields();
+        },
+    });
 
     const onFormSubmit = (e: React.FormEvent) => {
         e.preventDefault();
 
         onSubmit(e);
 
-        submitForm({
-            route,
-            formRef: ref,
-            setErrors,
-            addToast,
-            onSuccess: () => {
-                onClose();
-            },
-            onFinish: () => {
-                validateFields();
-            },
-        });
+        submit();
     };
 
     return (
         <Modal isOpen={isOpen} onClose={onClose} description="Export Table">
-            <Modal.Title>{t("pages.compatible-wallets.submit-modal.title")}</Modal.Title>
+            <Modal.Title>{title}</Modal.Title>
 
             <Modal.Body>
                 <form ref={ref} onSubmit={onFormSubmit} className="space-y-5">
