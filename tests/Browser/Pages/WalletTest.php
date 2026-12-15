@@ -1463,7 +1463,7 @@ describe('Token Transfers Tab', function () {
         '6'                => [2.345678, '2.345678'],
         '7'                => [2.3456789, '2.3456789'],
         '8'                => [2.34567891, '2.34567891'],
-        '8 after rounding' => [2.345678915, '2.34567892'],
+        '8 truncated'      => [2.345678915, '2.34567891'],
     ]);
 
     it('should correctly abbreviate large amounts', function (string $value, string $expected) {
