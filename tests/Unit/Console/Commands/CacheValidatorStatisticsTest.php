@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Models\Block;
 use App\Models\Round;
 use App\Models\Transaction;
 use App\Models\Wallet;
@@ -47,12 +46,13 @@ it('should cache validator statistics', function () {
         'from'              => $newestActive->address,
     ]);
 
-    Block::factory()->count(10)->create([
-        'proposer' => $mostBlocks->address,
-    ]);
+    collect([$mostVoters, $leastVoters, $oldestActive, $newestActive])
+        ->each(fn (Wallet $wallet) => $wallet->update([
+            'attributes' => [...$wallet->attributes, 'validatorProducedBlocks' => 6],
+        ]));
 
-    Block::factory()->count(6)->create([
-        'proposer' => $newestActive->address,
+    $mostBlocks->update([
+        'attributes' => [...$mostBlocks->attributes, 'validatorProducedBlocks' => 10],
     ]);
 
     $this->artisan('explorer:cache-validator-statistics');
@@ -80,5 +80,18 @@ it('should handle null scenarios for statistics', function () {
     expect($cache->getLeastUniqueVoters())->toBeNull();
     expect($cache->getOldestActiveValidator())->toBeNull();
     expect($cache->getNewestActiveValidator())->toBeNull();
+    expect($cache->getMostBlocksForged())->toBeNull();
+});
+
+it('should ignore validators without produced blocks', function () {
+    $cache = new StatisticsCache();
+    Round::factory()->create();
+
+    Wallet::factory()->activeValidator()->create([
+        'attributes' => ['validatorPublicKey' => 'key', 'validatorProducedBlocks' => 0],
+    ]);
+
+    $this->artisan('explorer:cache-validator-statistics');
+
     expect($cache->getMostBlocksForged())->toBeNull();
 });

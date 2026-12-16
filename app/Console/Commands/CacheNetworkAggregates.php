@@ -10,7 +10,9 @@ use App\Aggregates\TransactionVolumeAggregate;
 use App\Aggregates\VoteCountAggregate;
 use App\Aggregates\VotePercentageAggregate;
 use App\Models\Wallet;
+use App\Services\BigNumber;
 use App\Services\Cache\NetworkCache;
+use App\Services\Cache\ValidatorCache;
 use Illuminate\Console\Command;
 
 final class CacheNetworkAggregates extends Command
@@ -29,15 +31,29 @@ final class CacheNetworkAggregates extends Command
      */
     protected $description = 'Cache expensive network aggregates.';
 
-    public function handle(NetworkCache $cache): void
+    public function handle(NetworkCache $cache, ValidatorCache $validatorCache): void
     {
         $cache->setVolume((new TransactionVolumeAggregate())->aggregate());
 
         $cache->setTransactionsCount((new TransactionCountAggregate())->aggregate());
 
-        $cache->setVotesCount((new VoteCountAggregate())->aggregate());
+        $voted = Wallet::query()
+            ->whereNotNull('attributes->vote')
+            ->toBase()
+            ->selectRaw('COUNT(*) as count, SUM(balance) as balance')
+            ->first();
 
-        $cache->setVotesPercentage((new VotePercentageAggregate())->aggregate());
+        $votedCount   = (int) ($voted->count ?? 0);
+        $votedBalance = (string) ($voted->balance ?? '0');
+
+        $cache->setVotesCount((new VoteCountAggregate($votedBalance))->aggregate());
+
+        $cache->setVotesPercentage((new VotePercentageAggregate($votedBalance))->aggregate());
+
+        if ($votedCount > 0) {
+            $validatorCache->setTotalWalletsVoted($votedCount);
+            $validatorCache->setTotalBalanceVoted(BigNumber::new($votedBalance)->toFloat());
+        }
 
         $cache->setValidatorRegistrationCount(
             Wallet::query()

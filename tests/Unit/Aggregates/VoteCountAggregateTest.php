@@ -3,17 +3,11 @@
 declare(strict_types=1);
 
 use App\Aggregates\VoteCountAggregate;
-use App\Models\Wallet;
-
-beforeEach(function () {
-    Wallet::factory(10)->create([
-        'balance'    => 1e18,
-        'attributes' => ['vote' => 'pubkey'],
-    ]);
-
-    $this->subject = new VoteCountAggregate();
-});
 
 it('should aggregate and format', function () {
-    expect($this->subject->aggregate())->toBe('10');
+    expect((new VoteCountAggregate(strval(10 * 1e18)))->aggregate())->toBe('10');
+});
+
+it('should return zero if no vote balance', function () {
+    expect((new VoteCountAggregate('0'))->aggregate())->toBe('0');
 });
