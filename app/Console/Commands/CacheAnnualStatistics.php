@@ -11,7 +11,10 @@ use App\Models\Scopes\MultiPaymentTotalAmountScope;
 use App\Models\Transaction;
 use App\Services\BigNumber;
 use App\Services\Cache\StatisticsCache;
+use App\Services\Transactions\TransactionTotals;
 use ArkEcosystem\Crypto\Utils\UnitConverter;
+use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Arr;
@@ -102,29 +105,29 @@ final class CacheAnnualStatistics extends Command
 
     private function cacheCurrentYear(StatisticsCache $cache): void
     {
-        $startOfYear = Carbon::now()->startOfYear()->getTimestampMs();
-        $year        = Carbon::now()->year;
+        $year = Carbon::now()->year;
 
-        $transactionData = DB::connection('explorer')
-            ->query()
-            ->select([
-                DB::raw('COUNT(*) as transactions'),
-                DB::raw(sprintf('SUM(value) / 1e%d as value', config('currencies.decimals.crypto', 18))),
-                DB::raw('SUM(gas_price * COALESCE(gas_used, 0)) as fees'),
-            ])
-            ->from('transactions')
-            ->where('timestamp', '>=', $startOfYear)
-            ->first();
+        $transactionCount = 0;
+        $blocksData       = 0;
+        $amount           = BigDecimal::zero();
+        $fee              = BigDecimal::zero();
 
-        $blocksData = DB::connection('explorer')
-            ->query()
-            ->from('blocks')
-            ->where('timestamp', '>=', $startOfYear)
-            ->count();
+        foreach ((new TransactionTotals())->current()['months'] as $month => $totals) {
+            if (! str_starts_with($month, $year.'-')) {
+                continue;
+            }
 
-        $transactionCount = (int) ($transactionData->transactions ?? 0);
-        $volume           = (string) BigNumber::new($transactionData->value ?? '0');
-        $fees             = (string) ($transactionData->fees ?? '0');
+            $transactionCount += $totals['count'];
+            $blocksData += $totals['blocks'];
+            $amount = $amount->plus($totals['amount'])->plus($totals['multipayment']);
+            $fee    = $fee->plus($totals['fee']);
+        }
+
+        // Same scale the database gives for the past years (SUM(value) / 1e18)
+        $volume = $transactionCount === 0
+            ? '0'
+            : (string) $amount->dividedBy(BigDecimal::of(10)->power(config('currencies.decimals.crypto', 18)), 16, RoundingMode::Down);
+        $fees = (string) $fee->toBigInteger();
 
         if (! $this->hasChanges) {
             $existingData = $cache->getAnnualData($year) ?? [];

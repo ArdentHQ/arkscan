@@ -7,6 +7,8 @@ namespace App\Console\Commands;
 use App\Enums\StatsPeriods;
 use App\Services\Cache\FeeCache;
 use App\Services\Transactions\Aggregates\Fees\HistoricalAggregateFactory;
+use App\Services\Transactions\TransactionTotals;
+use ArkEcosystem\Crypto\Utils\UnitConverter;
 use Illuminate\Console\Command;
 
 final class CacheFees extends Command
@@ -27,7 +29,12 @@ final class CacheFees extends Command
 
     public function handle(FeeCache $cache): void
     {
-        $cache->setHistorical(StatsPeriods::ALL, HistoricalAggregateFactory::make(StatsPeriods::ALL)->aggregate());
+        $months = (new TransactionTotals())->current()['months'];
+
+        $cache->setHistorical(
+            StatsPeriods::ALL,
+            collect($months)->map(fn ($month) => UnitConverter::formatUnits($month['fee'], 'wei')->toFloat()),
+        );
 
         collect([
             StatsPeriods::DAY,
