@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\Wallet;
 use App\Services\Cache\WalletCache;
+use Illuminate\Support\Facades\Cache;
 
 beforeEach(fn () => $this->subject = new WalletCache());
 
@@ -87,4 +88,64 @@ it('should get and set the missed blocks by address', function () {
     $this->subject->setMissedBlocks('address', 1);
 
     expect($this->subject->getMissedBlocks('address'))->toBe(1);
+});
+
+it('should keep the read values for the rest of the request', function () {
+    $wallet = Wallet::factory()->create();
+
+    $this->subject->setKnown(fn () => [['address' => 'known']]);
+    $this->subject->setTokens(collect(['token' => 'value']));
+    $this->subject->setValidator('address', $wallet);
+    $this->subject->setWalletNameByAddress('address', 'name');
+
+    expect($this->subject->getKnown())->toBe([['address' => 'known']]);
+    expect($this->subject->getTokens()->all())->toBe(['token' => 'value']);
+    expect($this->subject->getValidator('address')->address)->toBe($wallet->address);
+    expect($this->subject->getWalletNameByAddress('address'))->toBe('name');
+    expect($this->subject->getWalletNameByAddress('other'))->toBeNull();
+
+    Cache::flush();
+    Cache::tags('wallet')->put(md5('name_by_address/other'), 'other name');
+
+    expect($this->subject->getKnown())->toBe([['address' => 'known']]);
+    expect($this->subject->getTokens()->all())->toBe(['token' => 'value']);
+    expect($this->subject->getValidator('address')->address)->toBe($wallet->address);
+    expect($this->subject->getWalletNameByAddress('address'))->toBe('name');
+    expect($this->subject->getWalletNameByAddress('other'))->toBeNull();
+
+    app()->forgetScopedInstances();
+
+    expect($this->subject->getKnown())->toBe([]);
+    expect($this->subject->getTokens()->all())->toBe([]);
+    expect($this->subject->getValidator('address'))->toBeNull();
+    expect($this->subject->getWalletNameByAddress('address'))->toBeNull();
+    expect($this->subject->getWalletNameByAddress('other'))->toBe('other name');
+});
+
+it('should return the new values after setting them in the same request', function () {
+    $first  = Wallet::factory()->create();
+    $second = Wallet::factory()->create();
+
+    expect($this->subject->getKnown())->toBe([]);
+    expect($this->subject->getTokens()->all())->toBe([]);
+    expect($this->subject->getValidator('address'))->toBeNull();
+    expect($this->subject->getWalletNameByAddress('address'))->toBeNull();
+
+    $this->subject->setKnown(fn () => [['address' => 'known']]);
+    $this->subject->setTokens(collect(['token' => 'value']));
+    $this->subject->setValidator('address', $first);
+    $this->subject->setWalletNameByAddress('address', 'name');
+
+    expect($this->subject->getKnown())->toBe([['address' => 'known']]);
+    expect($this->subject->getTokens()->all())->toBe(['token' => 'value']);
+    expect($this->subject->getValidator('address')->address)->toBe($first->address);
+    expect($this->subject->getWalletNameByAddress('address'))->toBe('name');
+
+    $this->subject->setKnown(fn () => [['address' => 'forced']], force: true);
+    $this->subject->setValidator('address', $second);
+    $this->subject->forgetWalletNameByAddress('address');
+
+    expect($this->subject->getKnown())->toBe([['address' => 'forced']]);
+    expect($this->subject->getValidator('address')->address)->toBe($second->address);
+    expect($this->subject->getWalletNameByAddress('address'))->toBeNull();
 });
