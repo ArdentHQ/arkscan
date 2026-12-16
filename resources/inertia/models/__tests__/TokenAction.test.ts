@@ -7,7 +7,7 @@ jest.mock("react-i18next", () => ({
 
 jest.mock("@arkecosystem/typescript-crypto", () => ({
     UnitConverter: {
-        formatUnits: (value: string, _unit: string) => Number(value) / 1e8,
+        formatUnits: (value: string, _unit: string) => ({ toNumber: () => Number(value) / 1e8 }),
     },
 }));
 

@@ -49,7 +49,7 @@
     },
     "dependencies": {
         "@ardenthq/arkvault-url": "1.3.0-beta.1",
-        "@arkecosystem/typescript-crypto": "^0.0.19",
+        "@arkecosystem/typescript-crypto": "^0.0.35",
         "@floating-ui/react": "^0.27.20",
         "@inertiajs/core": "^3.11.0",
         "@inertiajs/react": "^3.11.0",

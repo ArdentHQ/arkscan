@@ -23,8 +23,8 @@ export default function TransactionMoreDetails({
     const [isMobilePayloadExpanded, setIsMobilePayloadExpanded] = useState(false);
     const [isDesktopPayloadExpanded, setIsDesktopPayloadExpanded] = useState(false);
 
-    const gasLimit = UnitConverter.formatUnits(transaction.gas, "wei");
-    const gasUsed = UnitConverter.formatUnits(transaction.gas_used, "wei");
+    const gasLimit = UnitConverter.formatUnits(transaction.gas, "wei").toNumber();
+    const gasUsed = UnitConverter.formatUnits(transaction.gas_used, "wei").toNumber();
 
     return (
         <>
