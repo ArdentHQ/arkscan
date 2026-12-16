@@ -187,6 +187,11 @@ final class WalletCache implements Contract
         return $this->getTokens()->get(strtolower($address));
     }
 
+    public function getCache(): TaggedCache
+    {
+        return Cache::tags('wallet');
+    }
+
     /**
      * Pages read the same wallet values once per row, so keep them for the rest of the request.
      */
@@ -198,10 +203,5 @@ final class WalletCache implements Contract
     private function memoKey(string $key): string
     {
         return 'wallet-cache:'.$key;
-    }
-
-    public function getCache(): TaggedCache
-    {
-        return Cache::tags('wallet');
     }
 }
