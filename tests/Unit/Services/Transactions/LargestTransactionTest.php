@@ -82,13 +82,20 @@ it('should fall back to the settled largest transaction when a recent one is rol
     expect((new LargestTransaction($cache))->current()->hash)->toBe($settled->hash);
 });
 
-it('should keep the settled largest transaction when a recent one has the same amount', function () {
+it('should prefer the newest transaction when amounts are equal', function () {
     largestSettledChain();
 
-    $settled = largestTransaction(50, 5 * 1e18);
-    largestTransaction(600, 5 * 1e18);
+    largestTransaction(40, 5 * 1e18);
+    $newestSettled = largestTransaction(50, 5 * 1e18);
 
-    expect((new LargestTransaction())->current()->hash)->toBe($settled->hash);
+    $cache = new TransactionCache();
+
+    expect((new LargestTransaction($cache))->current()->hash)->toBe($newestSettled->hash);
+    expect($cache->getSettledLargest()['hash'])->toBe($newestSettled->hash);
+
+    $recent = largestTransaction(600, 5 * 1e18);
+
+    expect((new LargestTransaction($cache))->current()->hash)->toBe($recent->hash);
 });
 
 it('should only search newly settled transactions', function () {

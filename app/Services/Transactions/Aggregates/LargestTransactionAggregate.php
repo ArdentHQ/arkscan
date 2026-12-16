@@ -14,6 +14,7 @@ final class LargestTransactionAggregate
             ->when($fromTimestamp !== null, fn ($query) => $query->where('timestamp', '>', $fromTimestamp))
             ->when($toTimestamp !== null, fn ($query) => $query->where('timestamp', '<=', $toTimestamp))
             ->orderBy('value', 'desc')
+            ->orderBy('timestamp', 'desc')
             ->limit(1)
             ->first();
     }

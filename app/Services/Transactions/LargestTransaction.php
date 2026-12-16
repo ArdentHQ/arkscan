@@ -76,7 +76,8 @@ final class LargestTransaction
             return $current;
         }
 
-        if ($current['hash'] === null || BigDecimal::of($candidate['amount'])->isGreaterThan($current['amount'])) {
+        // On equal amounts the newer transaction wins, as the candidate always comes after the current one
+        if ($current['hash'] === null || BigDecimal::of($candidate['amount'])->isGreaterThanOrEqualTo($current['amount'])) {
             return $candidate;
         }
 
