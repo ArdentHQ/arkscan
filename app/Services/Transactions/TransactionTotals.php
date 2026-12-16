@@ -81,12 +81,10 @@ final class TransactionTotals
         $totals['timestamp'] = $to;
 
         $transactions = $this->inRange(DB::connection('explorer')->table('transactions'), $from, $to, 'transactions.timestamp')
-            ->select(DB::raw(implode(', ', [
-                sprintf('%s as month', $this->month('transactions.timestamp')),
-                'COUNT(*) as count',
-                'SUM(transactions.value) FILTER (WHERE NOT EXISTS (SELECT 1 FROM multi_payments WHERE multi_payments.hash = transactions.hash)) as amount',
-                'SUM(transactions.gas_price * COALESCE(transactions.gas_used, 0)) as fee',
-            ])))
+            ->selectRaw(self::month('transactions.timestamp').' as month')
+            ->selectRaw('COUNT(*) as count')
+            ->selectRaw('SUM(transactions.value) FILTER (WHERE NOT EXISTS (SELECT 1 FROM multi_payments WHERE multi_payments.hash = transactions.hash)) as amount')
+            ->selectRaw('SUM(transactions.gas_price * COALESCE(transactions.gas_used, 0)) as fee')
             ->groupBy('month')
             ->get();
 
@@ -108,7 +106,8 @@ final class TransactionTotals
             $to,
             'transactions.timestamp'
         )
-            ->select(DB::raw(sprintf('%s as month, SUM(multi_payments.amount) as amount', $this->month('transactions.timestamp'))))
+            ->selectRaw(self::month('transactions.timestamp').' as month')
+            ->selectRaw('SUM(multi_payments.amount) as amount')
             ->groupBy('month')
             ->get();
 
@@ -121,7 +120,8 @@ final class TransactionTotals
         }
 
         $blocks = $this->inRange(DB::connection('explorer')->table('blocks'), $from, $to, 'blocks.timestamp')
-            ->select(DB::raw(sprintf('%s as month, COUNT(*) as count', $this->month('blocks.timestamp'))))
+            ->selectRaw(self::month('blocks.timestamp').' as month')
+            ->selectRaw('COUNT(*) as count')
             ->groupBy('month')
             ->get();
 
@@ -157,9 +157,14 @@ final class TransactionTotals
         return $query;
     }
 
-    private function month(string $column): string
+    /**
+     * @param literal-string $column
+     *
+     * @return literal-string
+     */
+    private static function month(string $column): string
     {
-        return sprintf("to_char(to_timestamp(%s / 1000) AT TIME ZONE 'UTC', 'YYYY-MM')", $column);
+        return 'to_char(to_timestamp('.$column." / 1000) AT TIME ZONE 'UTC', 'YYYY-MM')";
     }
 
     /**
