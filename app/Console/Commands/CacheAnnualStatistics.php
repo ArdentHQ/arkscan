@@ -126,7 +126,7 @@ final class CacheAnnualStatistics extends Command
         // Same scale the database gives for the past years (SUM(value) / 1e18)
         $volume = $transactionCount === 0
             ? '0'
-            : (string) $amount->dividedBy(BigDecimal::of(10)->power(config('currencies.decimals.crypto', 18)), 16, RoundingMode::Down);
+            : (string) $amount->dividedBy(BigDecimal::of(10)->power((int) config('currencies.decimals.crypto', 18)), 16, RoundingMode::Down);
         $fees = (string) $fee->toBigInteger();
 
         if (! $this->hasChanges) {
