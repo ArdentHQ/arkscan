@@ -44,6 +44,14 @@ final class TransactionTotals
         StatsTransactionType::USERNAME_RESIGNATION   => UsernameResignationScope::class,
     ];
 
+    private const EMPTY_MONTH = [
+        'count'        => 0,
+        'amount'       => '0',
+        'fee'          => '0',
+        'multipayment' => '0',
+        'blocks'       => 0,
+    ];
+
     public function __construct(private TransactionCache $cache = new TransactionCache())
     {
     }
@@ -174,13 +182,7 @@ final class TransactionTotals
      */
     private function monthTotals(array $totals, string $month): array
     {
-        return $totals['months'][$month] ?? [
-            'count'        => 0,
-            'amount'       => '0',
-            'fee'          => '0',
-            'multipayment' => '0',
-            'blocks'       => 0,
-        ];
+        return $totals['months'][$month] ?? self::EMPTY_MONTH;
     }
 
     /**
