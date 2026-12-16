@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Models\Block;
 use App\Models\Round;
-use App\Models\Wallet;
 use App\Services\Cache\WalletCache;
 use App\Services\Monitor\Monitor;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 
 final class CacheValidatorPerformance extends Command
 {
@@ -30,6 +29,7 @@ final class CacheValidatorPerformance extends Command
     public function handle(): void
     {
         $maxRounds = 3;
+        $cache     = new WalletCache();
 
         $mostRecentRounds = Round::query()
             ->orderBy('round', 'DESC')
@@ -41,38 +41,55 @@ final class CacheValidatorPerformance extends Command
          */
         $mostRecentRound = $mostRecentRounds->first();
 
-        $query = Wallet::query()
-            ->select([
-                'wallets.address',
-                DB::raw('MAX(wallets.balance) as balance'),
-            ])
-            ->whereIn('wallets.address', $mostRecentRound->validators)
-            ->join('blocks', 'blocks.proposer', '=', 'wallets.address');
+        if ($cache->getPerformanceRound() === $mostRecentRound->round) {
+            return;
+        }
 
         $actualNumberOfRounds = min($maxRounds, $mostRecentRounds->count());
 
-        $mostRecentRounds
+        /** @var array<int, array{0: int, 1: int}> $ranges */
+        $ranges = $mostRecentRounds
             ->slice(1)
-            ->reverse()
-            ->each(function ($round, int $index) use ($actualNumberOfRounds, $query) : void {
-                [$start, $end] = Monitor::heightRangeByRound($round);
+            ->mapWithKeys(fn (Round $round, int $index) => [
+                $actualNumberOfRounds - $index - 1 => Monitor::heightRangeByRound($round),
+            ])
+            ->all();
 
-                // `bool_or` is equivalent to `some` in PGSQL and is used here to
-                // check if there is at least one block on the range.
-                $query->addSelect(DB::raw(sprintf('bool_or(blocks.number BETWEEN %s AND %s) round_%s', $start, $end, ($actualNumberOfRounds - $index - 1))));
-            });
+        $validators = $mostRecentRound->validators;
 
-        $results = $query
-            ->orderBy('balance', 'desc')
-            ->orderBy('wallets.address', 'asc')
-            ->groupBy('wallets.address')
-            ->get();
+        $proposedHeights = collect();
+        if ($ranges !== []) {
+            $proposedHeights = Block::query()
+                ->whereBetween('number', [min(array_column($ranges, 0)), max(array_column($ranges, 1))])
+                ->whereIn('proposer', $validators)
+                ->toBase()
+                ->select(['proposer', 'number'])
+                ->get()
+                ->groupBy('proposer')
+                ->map(fn ($blocks) => $blocks->pluck('number')->map(fn ($number) => (int) $number));
+        }
 
-        $results->each(function ($row) : void {
-            (new WalletCache())->setPerformance($row['address'], [
-                $row['round_0'],
-                $row['round_1'],
-            ]);
-        });
+        foreach ($validators as $address) {
+            $heights = $proposedHeights->get($address, collect());
+
+            $cache->setPerformance($address, collect([0, 1])
+                ->map(function (int $index) use ($ranges, $heights): ?bool {
+                    if (! array_key_exists($index, $ranges)) {
+                        return null;
+                    }
+
+                    [$start, $end] = $ranges[$index];
+
+                    return $heights->contains(fn (int $height) => $height >= $start && $height <= $end);
+                })
+                ->all());
+        }
+
+        // The round is registered before its last block, so only skip later runs once the previous round is complete
+        /** @var Round|null $previousRound */
+        $previousRound = $mostRecentRounds->get(1);
+        if ($previousRound !== null && Block::where('number', Monitor::heightRangeByRound($previousRound)[1])->exists()) {
+            $cache->setPerformanceRound($mostRecentRound->round);
+        }
     }
 }
