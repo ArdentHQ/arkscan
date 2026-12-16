@@ -178,10 +178,10 @@ final class WalletController
 
         // Counting a validator's blocks scans the whole table, so use the total kept by core.
         // The rows on the page still win if that total ever falls behind them.
-        $total = max(
-            (int) Arr::get($wallet->attributes, 'validatorProducedBlocks', 0),
-            (($page - 1) * $perPage) + $blocks->count(),
-        );
+        $total = (int) Arr::get($wallet->attributes, 'validatorProducedBlocks', 0);
+        if ($blocks->isNotEmpty()) {
+            $total = max($total, (($page - 1) * $perPage) + $blocks->count());
+        }
 
         return new LengthAwarePaginator($blocks, $total, $perPage, $page, [
             'path'     => Paginator::resolveCurrentPath(),

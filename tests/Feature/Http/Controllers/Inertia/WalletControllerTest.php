@@ -1158,6 +1158,25 @@ it('should count the blocks of previous pages when produced blocks are behind', 
     );
 });
 
+it('should keep the produced blocks as total past the last page', function () {
+    $this->subject->attributes = [...$this->subject->attributes, 'validatorProducedBlocks' => 27];
+    $this->subject->save();
+
+    Block::factory(27)->create(['proposer' => $this->subject->address]);
+
+    performWalletRequest(
+        $this,
+        wallet: $this->subject,
+        queryString: ['page' => 5],
+        reloadCallback: function (Assert $reload) {
+            $reload->has('blocks.data', 0)
+                ->where('blocks.total', 27)
+                ->where('blocks.last_page', 2)
+                ->where('blocks.noResultsMessage', trans('tables.wallet.blocks.no_results'));
+        },
+    );
+});
+
 it('should show no results message if no voters', function () {
     performWalletRequest(
         $this,

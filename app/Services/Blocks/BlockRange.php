@@ -16,7 +16,6 @@ final class BlockRange
      */
     public static function get(): ?array
     {
-        /** @var object{first: int|string|null, last: int|string|null}|null $range */
         $range = Block::query()
             ->toBase()
             ->selectRaw('MIN(number) AS first')
