@@ -30,6 +30,8 @@ use ARKEcosystem\Foundation\UserInterface\UI;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\AbstractPaginator;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -165,10 +167,26 @@ final class WalletController
 
     public function getBlocks(Wallet $wallet): AbstractPaginator
     {
-        return Block::where('proposer', $wallet->address)
+        $perPage = $this->perPage();
+        $page    = $this->page();
+
+        $blocks = Block::where('proposer', $wallet->address)
             ->withScope(OrderByHeightScope::class)
-            ->paginate($this->perPage(), page: $this->page())
-            ->through(fn (Block $block) => BlockDTO::fromModel($block));
+            ->forPage($page, $perPage)
+            ->get()
+            ->map(fn (Block $block) => BlockDTO::fromModel($block));
+
+        // Counting a validator's blocks scans the whole table, so use the total kept by core.
+        // The rows on the page still win if that total ever falls behind them.
+        $total = max(
+            (int) Arr::get($wallet->attributes, 'validatorProducedBlocks', 0),
+            (($page - 1) * $perPage) + $blocks->count(),
+        );
+
+        return new LengthAwarePaginator($blocks, $total, $perPage, $page, [
+            'path'     => Paginator::resolveCurrentPath(),
+            'pageName' => 'page',
+        ]);
     }
 
     public function getVoters(Wallet $wallet): AbstractPaginator

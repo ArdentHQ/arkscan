@@ -13,6 +13,7 @@ use App\Services\BigNumber;
 use App\Services\Cache\NetworkCache;
 use App\Services\Cache\WalletCache;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use function Tests\faker;
 
@@ -265,6 +266,9 @@ it('should sort tokens by balance when no whitelisted tokens', function () {
 });
 
 it('should have blocks', function () {
+    $this->subject->attributes = [...$this->subject->attributes, 'validatorProducedBlocks' => 2];
+    $this->subject->save();
+
     $block1 = Block::factory()
         ->create([
             'proposer' => $this->subject->address,
@@ -1075,6 +1079,9 @@ it('should show no results message if no tokens', function () {
 });
 
 it('should show no results message if no blocks', function () {
+    $this->subject->attributes = [...$this->subject->attributes, 'validatorProducedBlocks' => 0];
+    $this->subject->save();
+
     performWalletRequest(
         $this,
         wallet: $this->subject,
@@ -1082,6 +1089,71 @@ it('should show no results message if no blocks', function () {
             $reload->has('blocks.data', 0)
                 ->where('blocks.total', 0)
                 ->where('blocks.noResultsMessage', trans('tables.wallet.blocks.no_results'));
+        },
+    );
+});
+
+it('should use the produced blocks of the validator as blocks total', function () {
+    $this->subject->attributes = [...$this->subject->attributes, 'validatorProducedBlocks' => 1234];
+    $this->subject->save();
+
+    Block::factory(3)->create(['proposer' => $this->subject->address]);
+
+    DB::connection('explorer')->enableQueryLog();
+
+    performWalletRequest(
+        $this,
+        wallet: $this->subject,
+        reloadCallback: function (Assert $reload) {
+            $reload->has('blocks.data', 3)
+                ->where('blocks.total', 1234)
+                ->where('blocks.per_page', 25)
+                ->where('blocks.last_page', 50);
+        },
+    );
+
+    $blockQueries = collect(DB::connection('explorer')->getQueryLog())
+        ->pluck('query')
+        ->filter(fn (string $query) => str_contains($query, 'from "blocks"'));
+
+    expect($blockQueries)->not->toBeEmpty();
+    expect($blockQueries->filter(fn (string $query) => str_contains($query, 'count(*)')))->toBeEmpty();
+});
+
+it('should not report fewer blocks than the ones listed when produced blocks are behind', function () {
+    $this->subject->attributes = [...$this->subject->attributes, 'validatorProducedBlocks' => 1];
+    $this->subject->save();
+
+    Block::factory(3)->create(['proposer' => $this->subject->address]);
+
+    performWalletRequest(
+        $this,
+        wallet: $this->subject,
+        reloadCallback: function (Assert $reload) {
+            $reload->has('blocks.data', 3)
+                ->where('blocks.total', 3)
+                ->where('blocks.last_page', 1);
+        },
+    );
+});
+
+it('should count the blocks of previous pages when produced blocks are behind', function () {
+    $attributes = $this->subject->attributes;
+    unset($attributes['validatorProducedBlocks']);
+    $this->subject->attributes = $attributes;
+    $this->subject->save();
+
+    Block::factory(27)->create(['proposer' => $this->subject->address]);
+
+    performWalletRequest(
+        $this,
+        wallet: $this->subject,
+        queryString: ['page' => 2],
+        reloadCallback: function (Assert $reload) {
+            $reload->has('blocks.data', 2)
+                ->where('blocks.total', 27)
+                ->where('blocks.current_page', 2)
+                ->where('blocks.last_page', 2);
         },
     );
 });
