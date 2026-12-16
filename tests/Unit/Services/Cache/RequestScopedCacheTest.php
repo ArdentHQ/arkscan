@@ -23,7 +23,6 @@ it('should keep null values', function () {
 
     $callback = function () use (&$calls) {
         $calls++;
-
     };
 
     expect(RequestScopedCache::remember('key', $callback))->toBeNull();
