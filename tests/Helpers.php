@@ -342,9 +342,12 @@ function getRoundValidators(bool $withBlock = true, ?int $roundNumber = null): S
 function mockTaggedCache($withTags = false, $withStore = true)
 {
     $taggedCache = Cache::tags('tags');
+    $memoCache   = Cache::memo();
 
     $mockedCache = Cache::shouldReceive('driver')
-        ->andReturn($taggedCache);
+        ->andReturn($taggedCache)
+        ->shouldReceive('memo')
+        ->andReturn($memoCache);
 
     if ($withStore) {
         $mockedCache

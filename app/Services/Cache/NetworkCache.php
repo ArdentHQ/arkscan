@@ -44,6 +44,17 @@ final class NetworkCache implements Contract
         return (float) $this->remember('total_supply', $this->blockTimeTTL(), $callback);
     }
 
+    /**
+     * Memoized for the current request or job, as it is read many times per request.
+     *
+     * @param Closure(): int $callback
+     */
+    public function setValidatorCount(Closure $callback): int
+    {
+        // @phpstan-ignore cast.useless (Redis returns cached values as strings)
+        return (int) Cache::memo()->remember('network:validator_count', $this->blockTimeTTL(), $callback);
+    }
+
     public function getVolume(): float
     {
         return (int) $this->get('volume');
