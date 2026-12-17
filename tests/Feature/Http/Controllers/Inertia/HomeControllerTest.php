@@ -17,6 +17,7 @@ use App\Services\Cache\ValidatorCache;
 use App\Services\MarketCap;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -238,6 +239,34 @@ it('should return blocks without a no-results message', function () {
                 ->has('blocks.meta')
                 ->where('blocks.data.0.hash', $block->hash)
                 ->where('blocks.noResultsMessage', null)));
+});
+
+it('should use the block range as blocks total', function () {
+    foreach (range(501, 530) as $number) {
+        Block::factory()->create(['number' => $number]);
+    }
+
+    DB::connection('explorer')->enableQueryLog();
+
+    $this
+        ->get(route('home', ['page' => 2]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Home/Index')
+            ->reloadOnly('blocks', fn (Assert $reload) => $reload
+                ->has('blocks.data', 5)
+                ->where('blocks.total', 30)
+                ->where('blocks.current_page', 2)
+                ->where('blocks.last_page', 2)
+                ->where('blocks.data.0.number', 505)
+                ->where('blocks.data.4.number', 501)));
+
+    $blockQueries = collect(DB::connection('explorer')->getQueryLog())
+        ->pluck('query')
+        ->filter(fn (string $query) => str_contains($query, 'from "blocks"'));
+
+    expect($blockQueries)->not->toBeEmpty();
+    expect($blockQueries->filter(fn (string $query) => str_contains($query, 'count(*)')))->toBeEmpty();
 });
 
 it('should include chart data with market stats', function () {

@@ -6,7 +6,7 @@ namespace App\Jobs\Webhooks;
 
 use App\Events\Statistics\TransactionDetails;
 use App\Services\Cache\TransactionCache;
-use App\Services\Transactions\Aggregates\LargestTransactionAggregate;
+use App\Services\Transactions\LargestTransaction;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -21,7 +21,7 @@ final class CheckLargestTransaction implements ShouldQueue
     public function handle(): void
     {
         $cache              = new TransactionCache();
-        $largestTransaction = (new LargestTransactionAggregate())->aggregate();
+        $largestTransaction = (new LargestTransaction($cache))->current();
         if ($largestTransaction === null) {
             return;
         }

@@ -10,6 +10,7 @@ use App\Models\Block;
 use App\Models\ForgingStats;
 use App\Models\Scopes\OrderByTimestampScope;
 use App\Services\BigNumber;
+use App\Services\Blocks\BlockRange;
 use App\Services\Timestamp;
 use ARKEcosystem\Foundation\UserInterface\UI;
 use Carbon\Carbon;
@@ -61,26 +62,17 @@ final class BlocksListController
 
     public function getBlocks(): LengthAwarePaginator
     {
-        /** @var ?Block $lastBlock */
-        $lastBlock = Block::withScope(OrderByTimestampScope::class)->first();
+        $range = BlockRange::get();
 
-        if ($lastBlock === null) {
+        if ($range === null) {
             return new LengthAwarePaginator([], 0, $this->perPage(), $this->page(), [
                 'path'     => route('blocks'),
                 'pageName' => 'page',
             ]);
         }
 
-        /** @var Block $firstBlock */
-        $firstBlock = Block::withScope(OrderByTimestampScope::class, 'asc')->first();
-
-        $lastBlockHeight = $lastBlock->number->toNumber();
-        $blockCount      = $lastBlockHeight;
-
-        $firstBlockHeight = $firstBlock->number->toNumber();
-        if ($firstBlockHeight > 1) {
-            $blockCount -= $firstBlockHeight - 1; // Adjust for the first block if it's not the genesis block
-        }
+        $lastBlockHeight = $range['last'];
+        $blockCount      = $range['last'] - $range['first'] + 1;
 
         $heightTo   = $lastBlockHeight - ($this->perPage() * ($this->page() - 1));
         $heightFrom = $heightTo - $this->perPage();
