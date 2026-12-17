@@ -51,7 +51,7 @@ it('should render the market data and analytics attributions in the footer', fun
         ->assertSee(trans('general.market_data_by'))
         ->assertSee(trans('general.urls.coingecko'), false)
         ->assertSee(trans('general.analytics_by'))
-        ->assertSee('https://www.simpleanalytics.com?utm_source=arkscan.io&amp;utm_content=badge', false);
+        ->assertSee('https://www.simpleanalytics.com?utm_source=arkscan.io&utm_content=badge', false);
 });
 
 it('should have statistics', function () {
