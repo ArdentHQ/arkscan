@@ -16,6 +16,7 @@
 @import "./_gradients.css";
 @import "./_inputs.css";
 @import "./_pikaday.css";
+@import "./_footer.css";
 
 /*
   The default border color has changed to `currentcolor` in Tailwind CSS v4,

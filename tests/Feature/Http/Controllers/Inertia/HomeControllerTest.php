@@ -42,6 +42,18 @@ it('should render the page without any errors', function () {
             ->missing('blocks'));
 });
 
+it('should render the market data and analytics attributions in the footer', function () {
+    Config::set('app.url', 'https://arkscan.io');
+
+    $this
+        ->get(route('home'))
+        ->assertOk()
+        ->assertSee(trans('general.market_data_by'))
+        ->assertSee(trans('general.urls.coingecko'), false)
+        ->assertSee(trans('general.analytics_by'))
+        ->assertSee('https://www.simpleanalytics.com?utm_source=arkscan.io&utm_content=badge', false);
+});
+
 it('should have statistics', function () {
     Config::set('arkscan.networks.development.canBeExchanged', false);
 
