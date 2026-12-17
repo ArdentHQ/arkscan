@@ -21,7 +21,7 @@ jest.mock("@arkecosystem/typescript-crypto", () => ({
         isBatchTransfer: (raw: string) => raw.toLowerCase().replace(/^0x/, "").startsWith("33333333"),
     },
     UnitConverter: {
-        formatUnits: (value: string, _unit: string) => Number(value) / 1e8,
+        formatUnits: (value: string, _unit: string) => ({ toNumber: () => Number(value) / 1e8 }),
     },
 }));
 

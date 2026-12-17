@@ -101,3 +101,30 @@ it('caches signatures after first call', function () {
 
     expect(Cache::has('contract_abi_signatures'))->toBeTrue();
 });
+
+it('only reads the cached signatures once per request', function () {
+    $service = app(ContractAbiService::class);
+
+    $signatures = $service->getAllSignatures();
+
+    Cache::forever('contract_abi_signatures', ['deadbeef' => 'changed()']);
+
+    expect($service->getAllSignatures())->toBe($signatures);
+    expect($service->getSignature('deadbeef'))->toBeNull();
+
+    app()->forgetScopedInstances();
+
+    expect($service->getSignature('deadbeef'))->toBe('changed()');
+});
+
+it('rebuilds the signatures on refresh', function () {
+    $service = app(ContractAbiService::class);
+
+    $signatures = $service->getAllSignatures();
+
+    Cache::forever('contract_abi_signatures', ['deadbeef' => 'changed()']);
+
+    expect($service->refresh())->toBe($signatures);
+    expect($service->getAllSignatures())->toBe($signatures);
+    expect(Cache::get('contract_abi_signatures'))->toBe($signatures);
+});

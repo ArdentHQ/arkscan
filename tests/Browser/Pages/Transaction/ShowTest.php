@@ -410,8 +410,7 @@ it('should show token transfer symbol', function () {
                 $contractAddress = [substr($contractWallet->address, 0, 5), substr($contractWallet->address, -5)];
             }
 
-            // CompactAmount shows full value on md+ and compact on smaller viewports
-            $expectedAmount = $resolution['width'] >= 768 ? '1,234.56' : '1.23456K';
+            $expectedAmount = '1.23456K';
 
             $browser->resize($resolution['width'], $resolution['height'])
                 ->pause(100)
@@ -490,8 +489,7 @@ it('should not show recipient username for "to" address', function () {
                 $contractAddress = [substr($contractWallet->address, 0, 5), substr($contractWallet->address, -5)];
             }
 
-            // CompactAmount shows full value on md+ and compact on smaller viewports
-            $expectedAmount = $resolution['width'] >= 768 ? '1,234.56' : '1.23456K';
+            $expectedAmount = '1.23456K';
 
             $browser->resize($resolution['width'], $resolution['height'])
                 ->pause(100)

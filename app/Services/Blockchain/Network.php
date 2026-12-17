@@ -6,8 +6,10 @@ namespace App\Services\Blockchain;
 
 use App\Contracts\Network as Contract;
 use App\DTO\Inertia\INetwork;
+use App\Models\Configuration;
 use App\Models\State;
 use App\Services\BigNumber;
+use App\Services\Cache\NetworkCache;
 use App\Services\Cache\WalletCache;
 use App\Services\ContractAbiService;
 use ArkEcosystem\Crypto\Networks\AbstractNetwork;
@@ -131,7 +133,9 @@ final class Network implements Contract
 
     public function validatorCount(): int
     {
-        return $this->config['validatorCount'];
+        return (new NetworkCache())->setValidatorCount(
+            fn () => Configuration::roundValidators() ?? $this->config['validatorCountFallback']
+        );
     }
 
     public function blockTime(): int

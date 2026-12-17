@@ -8,6 +8,7 @@ use App\Models\Wallet;
 use App\Services\BigNumber;
 use App\Services\Cache\NetworkCache;
 use App\Services\Cache\WalletCache;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
 it('should render the page without any errors', function () {
@@ -162,4 +163,50 @@ it('should include token approval details for approve transactions in block', fu
             ->component('Block/Show')
             ->has('transactions.data', 1)
             ->where('transactions.data.0.tokenApprovalDetails.spender.address', $spender->address));
+});
+
+it('should load the wallets of the transactions with a single query', function () {
+    $this->withoutExceptionHandling();
+
+    $sender    = Wallet::factory()->create(['attributes' => ['username' => 'sender_name']]);
+    $recipient = Wallet::factory()->create(['attributes' => ['username' => 'recipient_name']]);
+    $validator = Wallet::factory()->create(['attributes' => ['username' => 'voted_name']]);
+
+    $block = Block::factory()->create(['transactions_count' => 2]);
+
+    $transfer = Transaction::factory()->transfer()->create([
+        'block_hash' => $block->hash,
+        'from'       => $sender->address,
+        'to'         => $recipient->address,
+        'timestamp'  => 2000,
+    ]);
+
+    $vote = Transaction::factory()->vote($validator->address)->create([
+        'block_hash' => $block->hash,
+        'from'       => $sender->address,
+        'timestamp'  => 1000,
+    ]);
+
+    DB::connection('explorer')->enableQueryLog();
+
+    $this
+        ->get(route('block', $block->hash))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Block/Show')
+            ->reloadOnly('transactions', fn (Assert $reload) => $reload
+                ->has('transactions.data', 2)
+                ->where('transactions.data.0.hash', $transfer->hash)
+                ->where('transactions.data.0.sender.username', 'sender_name')
+                ->where('transactions.data.0.recipient.username', 'recipient_name')
+                ->where('transactions.data.1.hash', $vote->hash)
+                ->where('transactions.data.1.sender.username', 'sender_name')
+                ->where('transactions.data.1.votedFor', $validator->address)
+                ->where('transactions.data.1.votedForUsername', 'voted_name')));
+
+    $walletQueries = collect(DB::connection('explorer')->getQueryLog())
+        ->pluck('query')
+        ->filter(fn (string $query) => str_contains($query, 'from "wallets"'));
+
+    expect($walletQueries)->toHaveCount(1);
 });

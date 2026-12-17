@@ -12,6 +12,7 @@ use App\Models\Wallet;
 use App\Services\BigNumber;
 use App\Services\Blockchain\NetworkFactory;
 use App\Services\Cache\NetworkCache;
+use App\Services\Cache\RequestScopedCache;
 use App\Services\Cache\ValidatorCache;
 use App\Services\Cache\WalletCache;
 use App\ViewModels\WalletViewModel;
@@ -355,6 +356,7 @@ it('should determine if a new validator has forged', function () {
     expect($this->subject->hasForged())->toBeFalse();
 
     Cache::flush();
+    RequestScopedCache::flush();
 
     Rounds::swap(new RoundsMock($block));
 
@@ -363,6 +365,7 @@ it('should determine if a new validator has forged', function () {
     expect($this->subject->hasForged())->toBeTrue();
 
     Cache::flush();
+    RequestScopedCache::flush();
 
     Rounds::swap(new RoundsMock());
 
@@ -383,12 +386,14 @@ it('should determine if the validator just missed a block', function () {
     expect($this->subject->justMissed())->toBeFalse();
 
     Cache::flush();
+    RequestScopedCache::flush();
 
     (new WalletCache())->setPerformance($this->subject->address(), [false, true]);
 
     expect($this->subject->justMissed())->toBeFalse();
 
     Cache::flush();
+    RequestScopedCache::flush();
 
     Rounds::swap(new RoundsMock());
 

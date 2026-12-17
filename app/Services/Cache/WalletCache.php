@@ -19,7 +19,7 @@ final class WalletCache implements Contract
 
     public function getKnown(): array
     {
-        return $this->get('known', []);
+        return $this->memo('known', fn () => $this->get('known', []));
     }
 
     public function setKnown(Closure $callback, bool $force = false): array
@@ -27,6 +27,8 @@ final class WalletCache implements Contract
         if ($force) {
             $this->forget('known');
         }
+
+        RequestScopedCache::forget($this->memoKey('known'));
 
         return $this->remember('known', now()->addDay(), $callback);
     }
@@ -65,6 +67,18 @@ final class WalletCache implements Contract
         $this->put(sprintf('performance/%s', $address), $value);
     }
 
+    public function getPerformanceRound(): ?int
+    {
+        $round = $this->get('performance_round');
+
+        return $round === null ? null : (int) $round;
+    }
+
+    public function setPerformanceRound(int $round): void
+    {
+        $this->put('performance_round', $round);
+    }
+
     public function getProductivity(string $address): float
     {
         return (float) $this->get(sprintf('productivity/%s', $address), -1);
@@ -97,27 +111,43 @@ final class WalletCache implements Contract
 
     public function getValidator(string $address): ?Wallet
     {
-        return $this->get(sprintf('validator/%s', $address));
+        $key = sprintf('validator/%s', $address);
+
+        return $this->memo($key, fn () => $this->get($key));
     }
 
     public function setValidator(string $address, Wallet $wallet): void
     {
-        $this->put(sprintf('validator/%s', $address), $wallet);
+        $key = sprintf('validator/%s', $address);
+
+        RequestScopedCache::forget($this->memoKey($key));
+
+        $this->put($key, $wallet);
     }
 
     public function getWalletNameByAddress(string $address): ?string
     {
-        return $this->get(sprintf('name_by_address/%s', $address));
+        $key = sprintf('name_by_address/%s', $address);
+
+        return $this->memo($key, fn () => $this->get($key));
     }
 
     public function setWalletNameByAddress(string $address, string $name): void
     {
-        $this->put(sprintf('name_by_address/%s', $address), $name);
+        $key = sprintf('name_by_address/%s', $address);
+
+        RequestScopedCache::forget($this->memoKey($key));
+
+        $this->put($key, $name);
     }
 
     public function forgetWalletNameByAddress(string $address): void
     {
-        $this->forget(sprintf('name_by_address/%s', $address));
+        $key = sprintf('name_by_address/%s', $address);
+
+        RequestScopedCache::forget($this->memoKey($key));
+
+        $this->forget($key);
     }
 
     public function getVoterCount(string $address): int
@@ -142,11 +172,13 @@ final class WalletCache implements Contract
 
     public function getTokens(): Collection
     {
-        return $this->get('tokens', collect());
+        return $this->memo('tokens', fn () => $this->get('tokens', collect()));
     }
 
     public function setTokens(Collection $addresses): void
     {
+        RequestScopedCache::forget($this->memoKey('tokens'));
+
         $this->put('tokens', $addresses);
     }
 
@@ -158,5 +190,18 @@ final class WalletCache implements Contract
     public function getCache(): TaggedCache
     {
         return Cache::tags('wallet');
+    }
+
+    /**
+     * Pages read the same wallet values once per row, so keep them for the rest of the request.
+     */
+    private function memo(string $key, Closure $callback): mixed
+    {
+        return RequestScopedCache::remember($this->memoKey($key), $callback);
+    }
+
+    private function memoKey(string $key): string
+    {
+        return 'wallet-cache:'.$key;
     }
 }

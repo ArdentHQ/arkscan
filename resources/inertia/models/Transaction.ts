@@ -54,11 +54,11 @@ export class Transaction {
 
     get amount(): number {
         if (!this.method.isMultiPayment) {
-            return UnitConverter.formatUnits(this.value, "ark");
+            return UnitConverter.formatUnits(this.value, "ark").toNumber();
         }
 
         if (this.multiPaymentTotal) {
-            return UnitConverter.formatUnits(this.multiPaymentTotal, "ark");
+            return UnitConverter.formatUnits(this.multiPaymentTotal, "ark").toNumber();
         }
 
         let amount = new BigNumber(0);
@@ -130,7 +130,7 @@ export class Transaction {
     get fee(): number {
         const gasPrice = new BigNumber(this.gas_price).multipliedBy(this.gas_used);
 
-        return UnitConverter.formatUnits(gasPrice.toString(), "ark");
+        return UnitConverter.formatUnits(gasPrice.toString(), "ark").toNumber();
     }
 
     fiatRate(currency: string): number {

@@ -271,3 +271,68 @@ it('should trigger event if largest transaction has changed', function (): void 
 
     Event::assertDispatchedTimes(TransactionDetails::class, 1);
 });
+
+it('should cache the all time chart per month', function (): void {
+    Event::fake();
+
+    $this->travelTo(Carbon::parse('2024-04-08 15:22:19'));
+
+    stubNetwork();
+
+    Transaction::factory(2)->transfer()->create([
+        'timestamp' => Carbon::parse('2024-02-29 23:59:59', 'UTC')->getTimestampMs(),
+    ]);
+
+    Transaction::factory(3)->transfer()->create([
+        'timestamp' => Carbon::parse('2024-03-01 00:00:00', 'UTC')->getTimestampMs(),
+    ]);
+
+    Artisan::call('explorer:cache-transactions');
+
+    $chart = (new TransactionCache())->getHistorical(StatsPeriods::ALL);
+
+    $datasets = array_combine($chart['labels'], $chart['datasets']);
+
+    expect($datasets['2024-02'])->toBe(2);
+    expect($datasets['2024-03'])->toBe(3);
+});
+
+it('should not divide by zero on the day of the network epoch', function (): void {
+    Event::fake();
+
+    $this->travelTo(Carbon::parse('2024-04-08 15:22:19'));
+
+    $networkStub = new NetworkStub(true, Carbon::now()->subHour());
+
+    app()->singleton(NetworkContract::class, fn () => $networkStub);
+
+    Network::swap($networkStub);
+
+    Transaction::factory(3)->transfer()->create([
+        'value'     => 10 * 1e18,
+        'gas_price' => 10,
+        'gas_used'  => 21000,
+    ]);
+
+    Artisan::call('explorer:cache-transactions');
+
+    expect((new TransactionCache())->getHistoricalAverages())->toBe([
+        'count'  => 3,
+        'amount' => 30,
+        'fee'    => (float) (3 * 10 * 21000) / 1e18,
+    ]);
+});
+
+it('should cache zero averages without transactions', function (): void {
+    Event::fake();
+
+    stubNetwork();
+
+    Artisan::call('explorer:cache-transactions');
+
+    expect((new TransactionCache())->getHistoricalAverages())->toBe([
+        'count'  => 0,
+        'amount' => 0,
+        'fee'    => 0,
+    ]);
+});

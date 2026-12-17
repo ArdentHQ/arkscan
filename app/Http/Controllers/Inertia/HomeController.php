@@ -20,6 +20,7 @@ use App\Models\Scopes\OrderByTimestampScope;
 use App\Models\Transaction;
 use App\Models\Wallet;
 use App\Services\BigNumber;
+use App\Services\Blocks\BlockRange;
 use App\Services\Cache\CryptoDataCache;
 use App\Services\Cache\NetworkStatusBlockCache;
 use App\Services\Cache\PriceChartCache;
@@ -30,6 +31,7 @@ use ArkEcosystem\Crypto\Utils\UnitConverter;
 use ARKEcosystem\Foundation\UserInterface\UI;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Paginator;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -111,9 +113,18 @@ final class HomeController
 
     public function getBlocks(): LengthAwarePaginator
     {
-        return Block::withScope(OrderByHeightScope::class)
-            ->paginate((int) config('arkscan.pagination.per_page'))
-            ->through(fn (Block $block) => BlockDTO::fromModel($block));
+        $perPage = (int) config('arkscan.pagination.per_page');
+        $page    = Paginator::resolveCurrentPage();
+
+        $blocks = Block::withScope(OrderByHeightScope::class)
+            ->forPage($page, $perPage)
+            ->get()
+            ->map(fn (Block $block) => BlockDTO::fromModel($block));
+
+        return new LengthAwarePaginator($blocks, BlockRange::count(), $perPage, $page, [
+            'path'     => Paginator::resolveCurrentPath(),
+            'pageName' => 'page',
+        ]);
     }
 
     protected function getTotalSupply(): float

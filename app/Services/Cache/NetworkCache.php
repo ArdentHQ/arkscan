@@ -44,34 +44,15 @@ final class NetworkCache implements Contract
         return (float) $this->remember('total_supply', $this->blockTimeTTL(), $callback);
     }
 
-    public function getVolume(): float
+    /**
+     * Memoized for the current request or job, as it is read many times per request.
+     *
+     * @param Closure(): int $callback
+     */
+    public function setValidatorCount(Closure $callback): int
     {
-        return (int) $this->get('volume');
-    }
-
-    public function setVolume(string $value): void
-    {
-        $this->put('volume', $value);
-    }
-
-    public function getTransactionsCount(): int
-    {
-        return (int) $this->get('transactions_count');
-    }
-
-    public function setTransactionsCount(string $value): void
-    {
-        $this->put('transactions_count', $value);
-    }
-
-    public function getVotesCount(): int
-    {
-        return (int) $this->get('votes_count');
-    }
-
-    public function setVotesCount(string $value): void
-    {
-        $this->put('votes_count', $value);
+        // @phpstan-ignore cast.useless (Redis returns cached values as strings)
+        return (int) Cache::memo()->remember('network:validator_count', $this->blockTimeTTL(), $callback);
     }
 
     public function getVotesPercentage(): float
@@ -92,16 +73,6 @@ final class NetworkCache implements Contract
     public function setValidatorRegistrationCount(int $value): void
     {
         $this->put('validator_registration_count', $value);
-    }
-
-    public function getFeesCollected(): float
-    {
-        return (float) $this->get('fees_collected');
-    }
-
-    public function setFeesCollected(string $value): void
-    {
-        $this->put('fees_collected', $value);
     }
 
     public function getCache(): TaggedCache

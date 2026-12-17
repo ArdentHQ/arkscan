@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Facades\Wallets;
-use App\Models\Wallet;
-use App\Services\BigNumber;
 use App\Services\Cache\ValidatorCache;
 use App\Services\Cache\WalletCache;
 use Illuminate\Console\Command;
@@ -56,21 +54,5 @@ final class CacheValidatorVoterCounts extends Command
         $results->each(fn ($total, $address) => $walletCache->setVoterCount($address, $total));
 
         $validatorCache->setAllVoterCounts($results->toArray());
-
-        $wallets = Wallet::select('balance')
-            ->whereRaw("\"attributes\"->>'vote' is not null")
-            ->get();
-
-        if ($wallets->count() === 0) {
-            return;
-        }
-
-        $totalVoted = BigNumber::zero();
-        foreach ($wallets as $wallet) {
-            $totalVoted->plus($wallet['balance']->valueOf());
-        }
-
-        $validatorCache->setTotalWalletsVoted($wallets->count());
-        $validatorCache->setTotalBalanceVoted($totalVoted->toFloat());
     }
 }

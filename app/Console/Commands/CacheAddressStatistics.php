@@ -70,6 +70,10 @@ final class CacheAddressStatistics extends Command
 
     private function cacheGenesis(StatisticsCache $cache): void
     {
+        if ($cache->getGenesisAddress() !== null) {
+            return;
+        }
+
         $genesis = Transaction::orderBy('block_number', 'asc')->limit(1)->first();
 
         if ($genesis !== null) {

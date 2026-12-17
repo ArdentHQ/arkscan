@@ -497,3 +497,21 @@ it('should cache wallet with most transactions', function () {
         'value'   => 10,
     ]);
 });
+
+it('should not query the genesis address once cached', function () {
+    $cache = new StatisticsCache();
+
+    $cache->setGenesisAddress([
+        'address' => 'cached-genesis',
+        'value'   => '01 Jan 2020',
+    ]);
+
+    Transaction::factory()->create();
+
+    $this->artisan('explorer:cache-address-statistics');
+
+    expect($cache->getGenesisAddress())->toBe([
+        'address' => 'cached-genesis',
+        'value'   => '01 Jan 2020',
+    ]);
+});
