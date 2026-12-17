@@ -37,10 +37,12 @@ return [
             'knownWallets'       => env('ARKSCAN_NETWORK_KNOWN_WALLETS', 'https://raw.githubusercontent.com/ArkEcosystem/common/master/mainnet/known-wallets-extended.json'),
             'canBeExchanged'     => env('ARKSCAN_NETWORK_CAN_BE_EXCHANGED', true),
             'epoch'              => env('ARKSCAN_NETWORK_EPOCH', '2017-03-21T13:00:00.000Z'),
-            'validatorCount'     => intval(env('ARKSCAN_NETWORK_VALIDATOR_COUNT', 53)),
             'blockTime'          => intval(env('ARKSCAN_NETWORK_BLOCK_TIME', 8)),
             'blockReward'        => intval(env('ARKSCAN_NETWORK_BLOCK_REWARD', 2)),
             'base58Prefix'       => intval(env('ARKSCAN_NETWORK_BASE58_PREFIX', 23)),
+
+            // Only used if the validator count can't be read from the network
+            'validatorCountFallback' => intval(env('ARKSCAN_NETWORK_FALLBACK_VALIDATOR_COUNT', 53)),
 
             // Note: no default URL for production, must be set via env var
             'whitelistedTokens' => env('ARKSCAN_NETWORK_WHITELISTED_TOKENS'),
@@ -77,10 +79,12 @@ return [
             'knownWallets'       => env('ARKSCAN_NETWORK_KNOWN_WALLETS', 'https://raw.githubusercontent.com/ArkEcosystem/common/master/mainsail/devnet/known-wallets-extended.json'),
             'canBeExchanged'     => env('ARKSCAN_NETWORK_CAN_BE_EXCHANGED', false),
             'epoch'              => env('ARKSCAN_NETWORK_EPOCH', '2023-12-21T00:00:00.000Z'),
-            'validatorCount'     => intval(env('ARKSCAN_NETWORK_VALIDATOR_COUNT', 53)),
             'blockTime'          => intval(env('ARKSCAN_NETWORK_BLOCK_TIME', 8)),
             'blockReward'        => intval(env('ARKSCAN_NETWORK_BLOCK_REWARD', 2)),
             'base58Prefix'       => intval(env('ARKSCAN_NETWORK_BASE58_PREFIX', 30)),
+
+            // Only used if the validator count can't be read from the network
+            'validatorCountFallback' => intval(env('ARKSCAN_NETWORK_FALLBACK_VALIDATOR_COUNT', 53)),
 
             'whitelistedTokens' => env('ARKSCAN_NETWORK_WHITELISTED_TOKENS', 'https://raw.githubusercontent.com/ArkEcosystem/common/refs/heads/master/mainsail/testnet/tokens-whitelist.json'),
 
