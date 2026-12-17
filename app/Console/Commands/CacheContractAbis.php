@@ -6,7 +6,6 @@ namespace App\Console\Commands;
 
 use App\Services\ContractAbiService;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Cache;
 
 final class CacheContractAbis extends Command
 {
@@ -26,9 +25,7 @@ final class CacheContractAbis extends Command
 
     public function handle(ContractAbiService $service): void
     {
-        Cache::forget(ContractAbiService::CACHE_KEY);
-
-        $signatures = $service->getAllSignatures();
+        $signatures = $service->refresh();
 
         $this->info(sprintf('Cached %d contract method signatures.', count($signatures)));
     }

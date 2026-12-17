@@ -352,6 +352,26 @@ it('should list the last page of a snapshot', function () {
     );
 });
 
+it('should count the genesis block', function () {
+    foreach (range(0, 29) as $number) {
+        Block::factory()->create([
+            'number'    => $number,
+            'timestamp' => Carbon::parse('2023-07-12 00:00:00')->addSeconds($number * 8)->getTimestampMs(),
+        ]);
+    }
+
+    performBlocksListRequest(
+        $this,
+        reloadCallback: function (Assert $page) {
+            $page->where('blocks.total', 30)
+                ->where('blocks.last_page', 2)
+                ->has('blocks.data', 5)
+                ->where('blocks.data.4.number', 0);
+        },
+        queryString: ['page' => 2],
+    );
+});
+
 it('should show no results message if no blocks', function () {
     performBlocksListRequest(
         $this,

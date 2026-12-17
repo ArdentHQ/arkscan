@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Inertia;
 use App\DTO\Inertia\Block as BlockDTO;
 use App\DTO\Inertia\Transaction as TransactionDTO;
 use App\Http\Controllers\Inertia\Concerns\WithPagination;
+use App\Http\Controllers\Inertia\Concerns\WithWalletRelations;
 use App\Models\Block;
 use App\Models\Scopes\OrderByTimestampScope;
 use App\Models\Scopes\OrderByTransactionIndexScope;
@@ -20,6 +21,7 @@ use Inertia\Response;
 final class ShowBlockController
 {
     use WithPagination;
+    use WithWalletRelations;
 
     public function __invoke(Block $block): Response
     {
@@ -65,9 +67,10 @@ final class ShowBlockController
             ->transactions()
             ->withScope(OrderByTimestampScope::class)
             ->withScope(OrderByTransactionIndexScope::class)
-            ->with(['votedFor', 'sender', 'senderWallet', 'recipientWallet'])
             ->forPage($this->page(), $this->perPage())
             ->get();
+
+        $this->loadWalletRelations($transactions);
 
         $spenderAddresses = $transactions
             ->map(fn ($t) => TransactionDTO::spenderAddress(new TransactionViewModel($t)))

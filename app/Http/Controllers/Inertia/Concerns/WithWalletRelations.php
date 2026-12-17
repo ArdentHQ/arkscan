@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Inertia\Concerns;
 use App\Models\MultiPayment;
 use App\Models\Transaction;
 use App\Models\Wallet;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 trait WithWalletRelations
@@ -15,11 +16,13 @@ trait WithWalletRelations
      * Load senderWallet, recipientWallet, and votedFor relations
      * using a single wallet query instead of three separate eager loads.
      *
-     * @param  LengthAwarePaginator<int, Transaction>  $paginator
+     * @param  LengthAwarePaginator<int, Transaction>|Collection<int, Transaction>  $transactions
      */
-    private function loadWalletRelations(LengthAwarePaginator $paginator): void
+    private function loadWalletRelations(LengthAwarePaginator|Collection $transactions): void
     {
-        $transactions = $paginator->getCollection();
+        if ($transactions instanceof LengthAwarePaginator) {
+            $transactions = $transactions->getCollection();
+        }
 
         if ($transactions->isEmpty()) {
             return;

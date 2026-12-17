@@ -6,18 +6,22 @@ namespace App\Http\Controllers\Inertia;
 
 use App\DTO\Inertia\Transaction as TransactionDTO;
 use App\DTO\Inertia\TransactionDetails;
+use App\Http\Controllers\Inertia\Concerns\WithWalletRelations;
 use App\Models\MultiPayment;
 use App\Models\Transaction;
+use Illuminate\Database\Eloquent\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
 
 final class ShowTransactionController
 {
+    use WithWalletRelations;
+
     public function __invoke(Transaction $transaction): Response
     {
         return Inertia::renderWithMeta('Transaction/Show', 'transaction', [
             'transaction' => function () use ($transaction) {
-                $transaction->loadMissing('votedFor', 'senderWallet', 'recipientWallet');
+                $this->loadWalletRelations(new Collection([$transaction]));
 
                 return TransactionDTO::fromModel($transaction);
             },

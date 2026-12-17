@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Services\Cache\RequestScopedCache;
 use ArkEcosystem\Crypto\Enums\ContractAbiType;
 use Illuminate\Support\Facades\Cache;
 use kornrunner\Keccak;
@@ -71,7 +72,25 @@ final class ContractAbiService
      */
     public function getAllSignatures(): array
     {
-        return Cache::rememberForever(self::CACHE_KEY, fn () => $this->buildSignatureMap());
+        // Read for every transaction row, so keep it for the rest of the request
+        return RequestScopedCache::remember(
+            self::CACHE_KEY,
+            fn () => Cache::rememberForever(self::CACHE_KEY, fn () => $this->buildSignatureMap()),
+        );
+    }
+
+    /**
+     * Rebuild the method signatures from the ABIs.
+     *
+     * @return array<string, string>
+     */
+    public function refresh(): array
+    {
+        Cache::forget(self::CACHE_KEY);
+
+        RequestScopedCache::forget(self::CACHE_KEY);
+
+        return $this->getAllSignatures();
     }
 
     /**

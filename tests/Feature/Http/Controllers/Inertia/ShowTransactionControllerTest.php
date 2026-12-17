@@ -9,6 +9,7 @@ use App\Models\Transaction;
 use App\Models\Wallet;
 use App\Services\BigNumber;
 use App\Services\Cache\NetworkCache;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use function Tests\fakeCryptoCompare;
 
@@ -137,4 +138,35 @@ it('should return multipayment recipients as deferred prop', function () {
                     return $addresses === $recipients->pluck('address')->sort()->values()->all()
                         && $amountValues === collect($amounts)->map(fn ($amount) => (string) $amount)->sort()->values()->all();
                 })));
+});
+
+it('should load the wallets of the transaction with a single query', function () {
+    $this->withoutExceptionHandling();
+
+    fakeCryptoCompare();
+
+    $sender    = Wallet::factory()->create(['attributes' => ['username' => 'sender_name']]);
+    $validator = Wallet::factory()->create(['attributes' => ['username' => 'voted_name']]);
+
+    $transaction = Transaction::factory()->vote($validator->address)->create([
+        'from' => $sender->address,
+    ]);
+
+    DB::connection('explorer')->enableQueryLog();
+
+    $this
+        ->get(route('transaction', $transaction->hash))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Transaction/Show')
+            ->where('transaction.hash', $transaction->hash)
+            ->where('transaction.sender.username', 'sender_name')
+            ->where('transaction.votedFor', $validator->address)
+            ->where('transaction.votedForUsername', 'voted_name'));
+
+    $walletQueries = collect(DB::connection('explorer')->getQueryLog())
+        ->pluck('query')
+        ->filter(fn (string $query) => str_contains($query, 'from "wallets"') && str_contains($query, '"address" in'));
+
+    expect($walletQueries)->toHaveCount(1);
 });
