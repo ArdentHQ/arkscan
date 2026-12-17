@@ -4,10 +4,6 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Aggregates\DailyFeeAggregate;
-use App\Aggregates\TransactionCountAggregate;
-use App\Aggregates\TransactionVolumeAggregate;
-use App\Aggregates\VoteCountAggregate;
 use App\Aggregates\VotePercentageAggregate;
 use App\Models\Wallet;
 use App\Services\BigNumber;
@@ -33,10 +29,6 @@ final class CacheNetworkAggregates extends Command
 
     public function handle(NetworkCache $cache, ValidatorCache $validatorCache): void
     {
-        $cache->setVolume((new TransactionVolumeAggregate())->aggregate());
-
-        $cache->setTransactionsCount((new TransactionCountAggregate())->aggregate());
-
         $voted = Wallet::query()
             ->whereNotNull('attributes->vote')
             ->toBase()
@@ -45,8 +37,6 @@ final class CacheNetworkAggregates extends Command
 
         $votedCount   = (int) ($voted->count ?? 0);
         $votedBalance = (string) ($voted->balance ?? '0');
-
-        $cache->setVotesCount((new VoteCountAggregate($votedBalance))->aggregate());
 
         $cache->setVotesPercentage((new VotePercentageAggregate($votedBalance))->aggregate());
 
@@ -60,7 +50,5 @@ final class CacheNetworkAggregates extends Command
                 ->whereNotNull('attributes->validatorPublicKey')
                 ->count()
         );
-
-        $cache->setFeesCollected((new DailyFeeAggregate())->aggregate());
     }
 }
