@@ -32,7 +32,6 @@ final class CacheDevelopmentData extends Command
             'explorer:cache-prices',
             'explorer:cache-volume',
             'explorer:cache-currencies-data',
-            'explorer:cache-validator-aggregates',
             'explorer:cache-validator-performance',
             'explorer:cache-validator-productivity',
             'explorer:cache-validator-resignation-ids',

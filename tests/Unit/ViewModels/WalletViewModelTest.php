@@ -13,7 +13,6 @@ use App\Services\BigNumber;
 use App\Services\Blockchain\NetworkFactory;
 use App\Services\Cache\NetworkCache;
 use App\Services\Cache\RequestScopedCache;
-use App\Services\Cache\ValidatorCache;
 use App\Services\Cache\WalletCache;
 use App\ViewModels\WalletViewModel;
 use Carbon\Carbon;
@@ -164,8 +163,11 @@ it('should get 0 votes percentage if no supply', function () {
 });
 
 it('should sum up the total forged', function () {
-    (new ValidatorCache())->setTotalFees([$this->subject->address() => 10 * 1e18]);
-    (new ValidatorCache())->setTotalRewards([$this->subject->address() => 10 * 1e18]);
+    $this->wallet->attributes = [
+        ...$this->wallet->attributes,
+        'validatorForgedFees'    => (string) (10 * 1e18),
+        'validatorForgedRewards' => (string) (10 * 1e18),
+    ];
 
     expect($this->subject->totalForged())->toBeFloat();
 
@@ -173,7 +175,7 @@ it('should sum up the total forged', function () {
 });
 
 it('should sum up the fees forged', function () {
-    (new ValidatorCache())->setTotalFees([$this->subject->address() => 8 * 1e18]);
+    $this->wallet->attributes = [...$this->wallet->attributes, 'validatorForgedFees' => (string) (8 * 1e18)];
 
     expect($this->subject->feesForged())->toBeInstanceOf(BigNumber::class);
 
@@ -181,11 +183,28 @@ it('should sum up the fees forged', function () {
 });
 
 it('should sum up the rewards forged', function () {
-    (new ValidatorCache())->setTotalRewards([$this->subject->address() => 2 * 1e18]);
+    $this->wallet->attributes = [...$this->wallet->attributes, 'validatorForgedRewards' => (string) (2 * 1e18)];
 
     expect($this->subject->rewardsForged())->toBeInstanceOf(BigNumber::class);
 
     assertMatchesSnapshot($this->subject->rewardsForged()->valueOf()->__toString());
+});
+
+it('should not have forged anything without forged attributes', function () {
+    expect($this->subject->feesForged()->valueOf()->__toString())->toBe('0');
+    expect($this->subject->rewardsForged()->valueOf()->__toString())->toBe('0');
+    expect($this->subject->totalForged())->toBe(0.0);
+});
+
+it('should keep the precision of large forged amounts', function () {
+    $this->wallet->attributes = [
+        ...$this->wallet->attributes,
+        'validatorForgedFees'    => '123456789012345678901234',
+        'validatorForgedRewards' => '987654321098765432109876',
+    ];
+
+    expect($this->subject->feesForged()->valueOf()->__toString())->toBe('123456789012345678901234');
+    expect($this->subject->rewardsForged()->valueOf()->__toString())->toBe('987654321098765432109876');
 });
 
 it('should determine if the wallet has a second signature', function () {
