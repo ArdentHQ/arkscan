@@ -6,6 +6,7 @@ return [
     'github'     => 'https://github.com/ardenthq/arkscan',
     'arkvault'   => 'https://arkvault.io/',
     'arkconnect' => 'https://arkconnect.io/',
+    'lighthouse' => 'https://lighthouse.ark.io/',
 
     'docs'   => [
         'validator' => 'https://arkvault.io/docs/transactions/validator',
