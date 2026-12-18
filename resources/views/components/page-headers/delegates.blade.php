@@ -33,7 +33,7 @@
             :text="trans('pages.delegates.lighthouse.action')"
             :url="trans('urls.lighthouse')"
         >
-            <x-slot name="background" class="top-4 -right-[5px] w-[76px] h-[76px] text-theme-primary-200 dim:text-theme-dark-600 dark:text-theme-dark-700">
+            <x-slot name="background" class="hidden top-4 sm:block -right-[5px] w-[76px] h-[76px] text-theme-primary-200 dim:text-theme-dark-600 dark:text-theme-dark-700">
                 <x-ark-icon name="app-lighthouse.logo" size="full" />
             </x-slot>
         </x-page-headers.delegates.link-card>
