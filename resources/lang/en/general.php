@@ -243,4 +243,10 @@ return [
         'hours_minutes_short' => '~ :hoursh :minutes min',
         'more_than_a_day'     => 'more than a day',
     ],
+
+    'lighthouse'          => [
+        'title'    => 'ARKLighthouse',
+        'subtitle' => 'Release & Missed-Block Alerts',
+        'action'   => 'Learn More',
+    ],
 ];
