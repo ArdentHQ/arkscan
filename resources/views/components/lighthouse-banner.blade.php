@@ -1,9 +1,9 @@
-<div {{ $attributes->class('flex overflow-hidden relative flex-col gap-3 py-3 px-6 sm:min-h-[76px] font-semibold bg-white rounded-xl border sm:flex-row sm:justify-between sm:items-center border-theme-danger-100 dark:bg-theme-dark-900 dark:border-theme-dark-700') }}>
-    <div class="absolute top-0 left-0 w-40 pointer-events-none h-[76px] text-theme-danger-100 dark:text-theme-dark-800" aria-hidden="true">
+<div {{ $attributes->class('flex overflow-hidden relative flex-col gap-4 py-4 px-6 font-semibold bg-white border-t md:flex-row md:gap-3 md:justify-between md:items-center md:py-3 md:rounded-xl md:border border-theme-danger-100 dark:bg-theme-dark-900 dark:border-theme-dark-700') }}>
+    <div class="absolute left-0 top-1 w-40 pointer-events-none md:top-0 h-[76px] text-theme-danger-100 dark:text-theme-dark-800" aria-hidden="true">
         <x-ark-icon name="app-lighthouse.rays" size="full" />
     </div>
 
-    <div class="flex relative items-center space-x-3">
+    <div class="flex relative items-center space-x-3 min-h-[50px]">
         <div class="flex flex-shrink-0 justify-center items-center w-12 h-12 rounded-full bg-theme-danger-100 text-theme-danger-400 dark:bg-theme-dark-800" aria-hidden="true">
             <x-ark-icon name="app-lighthouse.logo" size="w-[42px] h-[42px]" />
         </div>

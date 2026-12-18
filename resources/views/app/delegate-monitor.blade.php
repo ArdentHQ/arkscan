@@ -9,7 +9,7 @@
 
         <livewire:delegates.monitor />
 
-        <div class="px-6 pb-8 -mt-2 md:px-10 md:mx-auto md:max-w-7xl">
+        <div class="md:px-10 md:pb-8 md:mx-auto md:-mt-2 md:max-w-7xl">
             <x-lighthouse-banner />
         </div>
     @endsection
