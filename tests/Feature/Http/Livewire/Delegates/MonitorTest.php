@@ -532,6 +532,10 @@ describe('Monitor', function () {
     it('should poll instead of scheduling a refresh when broadcasting driver is not reverb', function () {
         Config::set('broadcasting.default', 'log');
 
+        $this->travelTo(Carbon::parse('2024-02-01 14:00:00Z'));
+
+        $this->freezeTime();
+
         createRealisticRound([
             array_fill(0, 51, true),
             array_fill(0, 51, true),
@@ -546,6 +550,10 @@ describe('Monitor', function () {
 
     it('should schedule a refresh for when the next delegate should have forged', function () {
         Config::set('broadcasting.default', 'reverb');
+
+        $this->travelTo(Carbon::parse('2024-02-01 14:00:00Z'));
+
+        $this->freezeTime();
 
         [, $round, $height] = createRealisticRound([
             array_fill(0, 51, true),
@@ -1111,6 +1119,10 @@ describe('Data Boxes', function () {
     });
 
     it('should determine if delegates are not forging based on their round history', function () {
+        $this->travelTo(Carbon::parse('2024-02-01 14:00:00Z'));
+
+        $this->freezeTime();
+
         [$delegates, $round, $height] = createRealisticRound([
             array_fill(0, 51, true),
             [
@@ -1141,6 +1153,10 @@ describe('Data Boxes', function () {
     });
 
     it('should determine if delegates just missed based on their round history', function () {
+        $this->travelTo(Carbon::parse('2024-02-01 14:00:00Z'));
+
+        $this->freezeTime();
+
         [$delegates, $round, $height] = createRealisticRound([
             array_fill(0, 51, true),
             array_fill(0, 51, true),
