@@ -17,7 +17,6 @@ use App\Console\Commands\CacheNetworkAggregates;
 use App\Console\Commands\CachePrices;
 use App\Console\Commands\CacheTokens;
 use App\Console\Commands\CacheTransactions;
-use App\Console\Commands\CacheValidatorAggregates;
 use App\Console\Commands\CacheValidatorPerformance;
 use App\Console\Commands\CacheValidatorProductivity;
 use App\Console\Commands\CacheValidatorResignationIds;
@@ -59,8 +58,6 @@ final class Kernel extends ConsoleKernel
         $schedule->command(CacheValidatorWallets::class)->everyMinute()->withoutOverlapping();
 
         $schedule->command(CacheValidatorVoterCounts::class)->everyTenMinutes()->withoutOverlapping();
-
-        $schedule->command(CacheValidatorAggregates::class)->everyMinute()->withoutOverlapping();
 
         $schedule->command(CacheFees::class)->everyFiveMinutes();
 

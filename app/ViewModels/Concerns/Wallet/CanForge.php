@@ -8,7 +8,6 @@ use App\Actions\CacheNetworkHeight;
 use App\Facades\Rounds;
 use App\Services\BigNumber;
 use App\Services\Cache\RequestScopedCache;
-use App\Services\Cache\ValidatorCache;
 use App\Services\Cache\WalletCache;
 use Carbon\Carbon;
 use Carbon\CarbonInterval;
@@ -23,12 +22,12 @@ trait CanForge
 
     public function feesForged(): BigNumber
     {
-        return BigNumber::new(Arr::get((new ValidatorCache())->getTotalFees(), $this->wallet->address, 0));
+        return BigNumber::new(Arr::get($this->wallet->attributes, 'validatorForgedFees', 0));
     }
 
     public function rewardsForged(): BigNumber
     {
-        return BigNumber::new(Arr::get((new ValidatorCache())->getTotalRewards(), $this->wallet->address, 0));
+        return BigNumber::new(Arr::get($this->wallet->attributes, 'validatorForgedRewards', 0));
     }
 
     public function productivity(): float
