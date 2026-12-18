@@ -75,3 +75,15 @@ it('should pluralize missed delegate count', function ($count, $text) {
     3 => [3, 'Delegates'],
     4 => [4, 'Delegates'],
 ]);
+
+it('should link to the delegate docs and ark lighthouse', function () {
+    Livewire::test(HeaderStats::class)
+        ->assertSeeInOrder([
+            trans('urls.docs.validator'),
+            trans('pages.delegates.get_started.title'),
+            trans('pages.delegates.get_started.action'),
+            'https://lighthouse.ark.io/',
+            trans('pages.delegates.lighthouse.title'),
+            trans('pages.delegates.lighthouse.action'),
+        ], false);
+});

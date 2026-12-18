@@ -363,10 +363,14 @@ return [
             'results_suffix' => '(30 Days)',
         ],
 
-        'explore'            => [
-            'title'    => 'How can I become a delegate?',
-            'subtitle' => 'Step-by-step guide on how to register as a delegate',
-            'action'   => 'Explore',
+        'get_started'        => [
+            'title'  => 'Learn how to get started.',
+            'action' => 'Become a delegate',
+        ],
+
+        'lighthouse'         => [
+            'title'  => 'Never miss a network update.',
+            'action' => 'ARK Lighthouse',
         ],
 
         'tabs'               => [
