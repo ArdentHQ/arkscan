@@ -8,7 +8,6 @@ use App\Services\Addresses\Legacy;
 use App\Services\ArkVaultUrlBuilder;
 use App\Services\BigNumber;
 use App\Services\Cache\NetworkStatusBlockCache;
-use App\Services\Cache\ValidatorCache;
 use App\Services\Cache\WalletCache;
 use Brick\Math\RoundingMode;
 use function Tests\faker;
@@ -60,8 +59,11 @@ it('should make an instance for active validators', function () {
         ]);
 
     (new WalletCache())->setProductivity($wallet->address, 1.23);
-    (new ValidatorCache())->setTotalFees([$wallet->address => 1.23 * 1e18]);
-    (new ValidatorCache())->setTotalRewards([$wallet->address => 1.23 * 1e18]);
+    $wallet->attributes = [
+        ...$wallet->attributes,
+        'validatorForgedFees'    => (string) (1.23 * 1e18),
+        'validatorForgedRewards' => (string) (1.23 * 1e18),
+    ];
     (new NetworkStatusBlockCache())->setPrice('DARK', 'USD', 2.0);
 
     $subject = WalletDTO::fromModel($wallet);
@@ -96,8 +98,11 @@ it('should make an instance for standby validators', function () {
         ]);
 
     (new WalletCache())->setProductivity($wallet->address, 1.23);
-    (new ValidatorCache())->setTotalFees([$wallet->address => 1.23 * 1e18]);
-    (new ValidatorCache())->setTotalRewards([$wallet->address => 1.23 * 1e18]);
+    $wallet->attributes = [
+        ...$wallet->attributes,
+        'validatorForgedFees'    => (string) (1.23 * 1e18),
+        'validatorForgedRewards' => (string) (1.23 * 1e18),
+    ];
     (new NetworkStatusBlockCache())->setPrice('DARK', 'USD', 2.0);
 
     $subject = WalletDTO::fromModel($wallet);
@@ -146,8 +151,12 @@ it('should make an instance for a voting wallet', function () {
 
     (new WalletCache())->setVote($votedWallet->address, $votedWallet);
     (new WalletCache())->setProductivity($votedWallet->address, 1.23);
-    (new ValidatorCache())->setTotalFees([$votedWallet->address => 1.23 * 1e18]);
-    (new ValidatorCache())->setTotalRewards([$votedWallet->address => 1.23 * 1e18]);
+    $votedWallet->attributes = [
+        ...$votedWallet->attributes,
+        'validatorForgedFees'    => (string) (1.23 * 1e18),
+        'validatorForgedRewards' => (string) (1.23 * 1e18),
+    ];
+    $votedWallet->save();
     (new NetworkStatusBlockCache())->setPrice('DARK', 'USD', 2.0);
 
     $subject = WalletDTO::fromModel($wallet);

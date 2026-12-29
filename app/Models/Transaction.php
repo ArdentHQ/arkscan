@@ -241,7 +241,7 @@ final class Transaction extends Model
     }
 
     /**
-     * @return HasOne<Wallet, $this>
+     * @return HasOne<Wallet, $this, Wallet|null>
      */
     public function votedFor(): HasOne
     {
